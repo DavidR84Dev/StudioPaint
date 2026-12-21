@@ -47,11 +47,11 @@ object Space { val s0 = 0.dp; val s1 = 4.dp; val s2 = 8.dp; val s3 = 12.dp; val 
                val s5 = 24.dp; val s6 = 32.dp; val s7 = 48.dp; val s8 = 64.dp }
 
 fun studioType(font: androidx.compose.ui.text.font.FontFamily) = mapOf(
-    "xs" to TextStyle(font, 12.sp, FontWeight.Medium, lineHeight = 16.sp),
-    "sm" to TextStyle(font, 14.sp, FontWeight.Normal, lineHeight = 20.sp),
-    "base" to TextStyle(font, 16.sp, FontWeight.Normal, lineHeight = 24.sp),
-    "lg" to TextStyle(font, 20.sp, FontWeight.SemiBold, lineHeight = 28.sp),
-    "xl" to TextStyle(font, 28.sp, FontWeight.Bold, lineHeight = 34.sp),
+    "xs" to TextStyle(fontFamily = font, fontSize = 12.sp, fontWeight = FontWeight.Medium, lineHeight = 16.sp),
+    "sm" to TextStyle(fontFamily = font, fontSize = 14.sp, fontWeight = FontWeight.Normal, lineHeight = 20.sp),
+    "base" to TextStyle(fontFamily = font, fontSize = 16.sp, fontWeight = FontWeight.Normal, lineHeight = 24.sp),
+    "lg" to TextStyle(fontFamily = font, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, lineHeight = 28.sp),
+    "xl" to TextStyle(fontFamily = font, fontSize = 28.sp, fontWeight = FontWeight.Bold, lineHeight = 34.sp),
 )
 
 val LocalSpColors = compositionLocalOf { StudioColors }
