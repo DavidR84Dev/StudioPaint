@@ -24,6 +24,8 @@ class Layer(val id: Int, var name: String, w: Int, h: Int) {
     var bitmap: Bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); private set
     var canvas = Canvas(bitmap); private set
     fun resize(w: Int, h: Int) { bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); canvas = Canvas(bitmap) }
+    /** Use a decoded bitmap (must be mutable) as this layer's pixels. */
+    fun adopt(b: Bitmap) { bitmap = if (b.isMutable) b else b.copy(Bitmap.Config.ARGB_8888, true); canvas = Canvas(bitmap) }
 }
 
 /**
@@ -52,6 +54,15 @@ class DrawingState(width: Int, height: Int) {
     val active: Layer get() = layers[activeIndex]
     val canUndo get() = done.isNotEmpty()
     val canRedo get() = redoStack.isNotEmpty()
+
+    /** Replace the layers with loaded ones (project open). History starts empty. */
+    fun restore(loaded: List<Layer>, active: Int) {
+        if (loaded.isEmpty()) return
+        layers.clear(); layers.addAll(loaded)
+        nextId = loaded.maxOf { it.id } + 1
+        activeIndex = active.coerceIn(0, layers.size - 1)
+        done.clear(); redoStack.clear(); current = null
+    }
 
     // ---- layers ----
     fun select(i: Int) { if (i in layers.indices) activeIndex = i }

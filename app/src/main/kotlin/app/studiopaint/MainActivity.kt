@@ -32,6 +32,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import app.studiopaint.canvas.BrushKind
 import app.studiopaint.canvas.CanvasView
 import app.studiopaint.canvas.DrawingState
+import app.studiopaint.project.ProjectStore
 import app.studiopaint.ui.theme.*
 import java.io.File
 import java.text.SimpleDateFormat
@@ -50,11 +51,21 @@ class MainActivity : ComponentActivity() {
                 CrashReport(crash!!) { File(filesDir, CRASH_FILE).delete(); crash = null }
                 return@setContent
             }
-            var mode by remember { mutableStateOf<Mode?>(null) }       // S01 until chosen
+            val prefs = getSharedPreferences("prefs", MODE_PRIVATE)
+            val store = remember { ProjectStore(applicationContext) }
+            var mode by remember {
+                mutableStateOf(prefs.getString("mode", null)?.let { runCatching { Mode.valueOf(it) }.getOrNull() })
+            }
+            var open by remember { mutableStateOf<OpenProject?>(null) }
             StudioPaintTheme(mode ?: Mode.STUDIO) {
                 val m = mode
-                if (m == null) ProfileSelector { mode = it }
-                else DrawingScreen(m) { mode = null }
+                val o = open
+                when {
+                    m == null -> ProfileSelector { mode = it; prefs.edit().putString("mode", it.name).apply() }
+                    o == null -> GalleryScreen(m, store, onOpen = { open = it },
+                        onSwitchMode = { mode = null; prefs.edit().remove("mode").apply() })
+                    else -> DrawingScreen(m, store, o) { open = null }
+                }
             }
         }
     }
@@ -130,7 +141,7 @@ private val palette = listOf(
 ).map { it.toInt() }
 
 @Composable
-fun DrawingScreen(mode: Mode, onExit: () -> Unit) {
+fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onExit: () -> Unit) {
     val c = LocalSpColors.current
     val d = LocalSpDims.current
     val ctx = LocalContext.current
@@ -143,8 +154,21 @@ fun DrawingScreen(mode: Mode, onExit: () -> Unit) {
     var eraser by remember { mutableStateOf(false) }
     var showPicker by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
-    val view = remember { CanvasView(ctx) }
+    val view = remember { CanvasView(ctx).also { v -> project.state?.let { v.setDocument(it) } } }
     view.onChanged = { version++ }
+    fun worthSaving(): Boolean { val st = view.state ?: return false; return project.state != null || st.canUndo || st.layers.size > 1 }
+    fun snap(dirty: Boolean) = view.state?.takeIf { worthSaving() }
+        ?.let { store.snapshot(project.id, project.name, project.mode, project.createdAt, it, dirty) }
+    // autosave 2 s after the last change; saved clean when the app goes to the background
+    LaunchedEffect(version) { if (version > 0) { kotlinx.coroutines.delay(2000); snap(true)?.let { store.saveAsync(it) } } }
+    val lifecycleOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, ev ->
+            if (ev == androidx.lifecycle.Lifecycle.Event.ON_STOP) snap(false)?.let { store.saveAsync(it) }
+        }
+        lifecycleOwner.lifecycle.addObserver(obs)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(obs) }
+    }
     view.brushColor = color
     view.brushSize = size
     view.brushAlpha = opacity
@@ -155,7 +179,8 @@ fun DrawingScreen(mode: Mode, onExit: () -> Unit) {
     Row(Modifier.fillMaxSize().background(c.canvasSurround).systemBarsPadding()) {
         // action column
         Column(
-            Modifier.width(d.toolbarWidth + 8.dp).fillMaxHeight().background(c.surface).padding(8.dp),
+            Modifier.width(d.toolbarWidth + 8.dp).fillMaxHeight().background(c.surface)
+                .verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             key(version) {
@@ -165,8 +190,9 @@ fun DrawingScreen(mode: Mode, onExit: () -> Unit) {
             }
             ToolButton("Fit", true, d.minTarget) { view.resetView() }
             ToolButton("Clear", true, d.minTarget) { confirmClear = true }
-            ToolButton("Save", true, d.minTarget) { savePng(ctx, view) }
-            ToolButton("Back", true, d.minTarget) { onExit() }
+            ToolButton("PNG", true, d.minTarget) { exportImage(ctx, view, false) }
+            ToolButton("JPG", true, d.minTarget) { exportImage(ctx, view, true) }
+            ToolButton("Back", true, d.minTarget) { snap(false)?.let { store.saveBlocking(it) }; onExit() }
         }
         Box(Modifier.weight(1f).fillMaxHeight().padding(8.dp)) {
             AndroidView(factory = { view }, modifier = Modifier.fillMaxSize().semantics { contentDescription = "Drawing canvas" })
@@ -283,11 +309,14 @@ private fun ToolButton(label: String, enabled: Boolean, minSize: androidx.compos
         contentPadding = PaddingValues(2.dp)) { Text(label, maxLines = 1) }
 }
 
-private fun savePng(ctx: android.content.Context, view: CanvasView) {
+private fun exportImage(ctx: android.content.Context, view: CanvasView, jpg: Boolean) {
     val st = view.state ?: return
     val out = st.flatten()
     val dir = File(ctx.getExternalFilesDir(null) ?: ctx.filesDir, "exports").apply { mkdirs() }
-    val f = File(dir, "drawing-" + SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date()) + ".png")
-    f.outputStream().use { out.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    val ext = if (jpg) ".jpg" else ".png"
+    val f = File(dir, "drawing-" + SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date()) + ext)
+    f.outputStream().use {
+        if (jpg) out.compress(Bitmap.CompressFormat.JPEG, 92, it) else out.compress(Bitmap.CompressFormat.PNG, 100, it)
+    }
     Toast.makeText(ctx, "Saved: " + f.name, Toast.LENGTH_SHORT).show()
 }

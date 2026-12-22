@@ -39,6 +39,13 @@ class CanvasView(context: Context) : View(context) {
     private var stabilizer: Stabilizer? = null
     private var activePointerId = -1
 
+    /** Open an existing document. Called before the first layout; grows to the view size if needed. */
+    fun setDocument(s: DrawingState) {
+        state = s
+        if (width > 0 && height > 0) s.ensureSize(width, height)
+        invalidate(); onChanged?.invoke()
+    }
+
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         if (w <= 0 || h <= 0) return
         val s = state
