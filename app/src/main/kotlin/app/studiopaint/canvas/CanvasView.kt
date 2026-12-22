@@ -71,7 +71,7 @@ class CanvasView(context: Context) : View(context) {
             Phase.DOWN -> if (activePointerId == -1) {
                 activePointerId = e.getPointerId(idx)
                 stabilizer = Stabilizer(stabilization)
-                val p = stabilizer!!.next(point(e, idx, 0))
+                val p = stabilizer!!.next(point(e, idx, -1))
                 st.begin(brushColor, brushSize, tool == Tool.ERASER, p)
                 parent?.requestDisallowInterceptTouchEvent(true)
             }
