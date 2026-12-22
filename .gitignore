@@ -4,3 +4,6 @@ local.properties
 *.apk
 *.keystore
 .idea/
+
+# personal documents, not for the public repo
+docs/Especificacion*
