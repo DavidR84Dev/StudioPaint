@@ -37,7 +37,7 @@ fun syncStatusText(s: AccountController.Status): String? = when (s) {
         AccountController.ErrorKind.CANCELLED -> stringResource(R.string.err_cancelled)
         AccountController.ErrorKind.NETWORK -> stringResource(R.string.err_network)
         AccountController.ErrorKind.OTHER -> stringResource(R.string.err_other, s.detail)
-    })
+    } + if (s.detail.isNotBlank() && s.kind != AccountController.ErrorKind.OTHER) " [" + s.detail + "]" else "")
 }
 
 /** First screen when there is no open session: sign in with Google, or stay on this tablet. */

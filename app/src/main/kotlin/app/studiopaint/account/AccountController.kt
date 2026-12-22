@@ -93,11 +93,16 @@ class AccountController(
     fun onAuthResult(resultCode: Int, data: Intent?) {
         val cb = pendingToken ?: return
         pendingToken = null
-        if (resultCode != Activity.RESULT_OK) { status = Status.Failed(ErrorKind.CANCELLED, ""); return }
+        // Even when the result is not OK, Google puts the real reason (an ApiException) in the intent: read it.
         try {
             val t = Identity.getAuthorizationClient(activity).getAuthorizationResultFromIntent(data).accessToken
-            if (t == null) fail(IllegalStateException("no token")) else cb(t)
-        } catch (e: ApiException) { fail(e) }
+            if (t != null && resultCode == Activity.RESULT_OK) cb(t)
+            else status = Status.Failed(ErrorKind.CANCELLED, "result=$resultCode, no token")
+        } catch (e: ApiException) {
+            fail(e)
+        } catch (e: Throwable) {
+            status = Status.Failed(ErrorKind.CANCELLED, "result=$resultCode, data=${if (data == null) "null" else "present"}, ${e.javaClass.simpleName}")
+        }
     }
 
     private fun fail(e: Throwable) {
