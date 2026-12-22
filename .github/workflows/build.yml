@@ -9,6 +9,15 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.7" }
-      - run: gradle :app:testDebugUnitTest :app:assembleDebug
+      - name: Build and test
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle :app:testDebugUnitTest :app:assembleDebug 2>&1 | tee build.log
+      - name: Publish errors as annotations
+        if: failure()
+        shell: bash
+        run: |
+          grep -E "^e: |error:|FAILED|AssertionError|Exception|What went wrong" -A2 build.log | head -60 | while IFS= read -r l; do echo "::error::${l:0:900}"; done
       - uses: actions/upload-artifact@v4
         with: { name: apk-debug, path: app/build/outputs/apk/debug/*.apk }
