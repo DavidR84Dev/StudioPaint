@@ -19,7 +19,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.studiopaint.account.AccountController
 import app.studiopaint.canvas.DrawingState
 import app.studiopaint.project.ProjectStore
 import app.studiopaint.ui.theme.LocalSpColors
@@ -33,31 +36,49 @@ import java.util.Locale
 class OpenProject(val id: String, val name: String, val mode: String, val createdAt: Long, val state: DrawingState?)
 
 @Composable
-fun GalleryScreen(mode: Mode, store: ProjectStore, onOpen: (OpenProject) -> Unit, onSwitchMode: () -> Unit) {
+fun GalleryScreen(
+    mode: Mode, store: ProjectStore, account: AccountController,
+    onOpen: (OpenProject) -> Unit, onSwitchMode: () -> Unit, onLanguage: (String?) -> Unit,
+) {
     val c = LocalSpColors.current
     val d = LocalSpDims.current
+    val ctx = LocalContext.current
     var items by remember { mutableStateOf(store.list()) }
     var toDelete by remember { mutableStateOf<ProjectStore.Info?>(null) }
     var loadError by remember { mutableStateOf(false) }
+    var showSettings by remember { mutableStateOf(false) }
     val fmt = remember { SimpleDateFormat("d MMM yyyy, HH:mm", Locale.getDefault()) }
+    val syncing = account.status == AccountController.Status.Working
+    val google = account.user?.provider == "google"
+    // a finished sync may have added or replaced drawings
+    LaunchedEffect(account.status) { if (account.status is AccountController.Status.Done) items = store.list() }
 
     Column(Modifier.fillMaxSize().background(c.bg).systemBarsPadding().padding(24.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("My drawings", color = c.text, style = androidx.compose.material3.MaterialTheme.typography.headlineMedium,
+            Text(stringResource(R.string.gallery_title), color = c.text, style = androidx.compose.material3.MaterialTheme.typography.headlineMedium,
                 modifier = Modifier.weight(1f))
+            if (google) OutlinedButton(onClick = { account.sync() }, enabled = !syncing, modifier = Modifier.heightIn(min = d.minTarget)) {
+                Text(stringResource(if (syncing) R.string.syncing else R.string.sync_short))
+            }
+            OutlinedButton(onClick = { showSettings = true }, modifier = Modifier.heightIn(min = d.minTarget)) {
+                Text(stringResource(R.string.settings))
+            }
             OutlinedButton(onClick = onSwitchMode, modifier = Modifier.heightIn(min = d.minTarget)) {
-                Text(if (mode == Mode.KIDS) "Mode: Creative" else "Mode: Studio")
+                Text(stringResource(if (mode == Mode.KIDS) R.string.gallery_mode_creative else R.string.gallery_mode_studio))
             }
             Button(onClick = {
                 val id = store.newId()
-                onOpen(OpenProject(id, "Drawing " + SimpleDateFormat("d MMM HH:mm", Locale.getDefault()).format(Date()),
-                    mode.name, System.currentTimeMillis(), null))
-            }, modifier = Modifier.heightIn(min = d.minTarget)) { Text("New drawing") }
+                val stamp = SimpleDateFormat("d MMM HH:mm", Locale.getDefault()).format(Date())
+                onOpen(OpenProject(id, ctx.getString(R.string.drawing_default_name, stamp), mode.name, System.currentTimeMillis(), null))
+            }, modifier = Modifier.heightIn(min = d.minTarget)) { Text(stringResource(R.string.new_drawing)) }
+        }
+        syncStatusText(account.status)?.let {
+            Spacer(Modifier.height(8.dp)); Text(it, color = c.textMuted)
         }
         Spacer(Modifier.height(16.dp))
         if (items.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("No drawings yet. Tap \"New drawing\" to start.", color = c.textMuted)
+                Text(stringResource(R.string.gallery_empty), color = c.textMuted)
             }
         } else LazyVerticalGrid(
             columns = GridCells.Adaptive(200.dp),
@@ -66,7 +87,7 @@ fun GalleryScreen(mode: Mode, store: ProjectStore, onOpen: (OpenProject) -> Unit
             items(items, key = { it.id }) { p ->
                 Column(
                     Modifier.clip(RoundedCornerShape(16.dp)).background(c.surface)
-                        .clickable {
+                        .clickable(enabled = !syncing) {
                             val l = store.load(p.id)
                             if (l == null) loadError = true
                             else onOpen(OpenProject(p.id, l.name, l.mode, l.createdAt, l.state))
@@ -78,9 +99,10 @@ fun GalleryScreen(mode: Mode, store: ProjectStore, onOpen: (OpenProject) -> Unit
                         p.thumb?.let { Image(it.asImageBitmap(), p.name, Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
                     }
                     Text(p.name, color = c.text, maxLines = 1)
-                    Text(fmt.format(Date(p.updatedAt)) + if (p.dirty) "  (recovered)" else "", color = c.textMuted,
+                    Text(fmt.format(Date(p.updatedAt)) + if (p.dirty) "  " + stringResource(R.string.recovered) else "", color = c.textMuted,
                         style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
-                    OutlinedButton(onClick = { toDelete = p }, modifier = Modifier.heightIn(min = d.minTarget).fillMaxWidth()) { Text("Delete") }
+                    OutlinedButton(onClick = { toDelete = p }, enabled = !syncing,
+                        modifier = Modifier.heightIn(min = d.minTarget).fillMaxWidth()) { Text(stringResource(R.string.delete)) }
                 }
             }
         }
@@ -89,16 +111,21 @@ fun GalleryScreen(mode: Mode, store: ProjectStore, onOpen: (OpenProject) -> Unit
     toDelete?.let { p ->
         AlertDialog(
             onDismissRequest = { toDelete = null },
-            title = { Text("Delete this drawing?") },
-            text = { Text("\"" + p.name + "\" will be removed from this tablet. You can not undo it.") },
-            confirmButton = { Button(onClick = { store.delete(p.id); items = store.list(); toDelete = null }) { Text("Delete") } },
-            dismissButton = { OutlinedButton(onClick = { toDelete = null }) { Text("Cancel") } },
+            title = { Text(stringResource(R.string.delete_title)) },
+            text = { Text(stringResource(R.string.delete_body, p.name)) },
+            confirmButton = {
+                Button(onClick = { store.delete(p.id); account.db.addTombstone(p.id); items = store.list(); toDelete = null }) {
+                    Text(stringResource(R.string.delete))
+                }
+            },
+            dismissButton = { OutlinedButton(onClick = { toDelete = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
     if (loadError) AlertDialog(
         onDismissRequest = { loadError = false },
-        title = { Text("Could not open it") },
-        text = { Text("The file looks damaged. It was not deleted.") },
-        confirmButton = { Button(onClick = { loadError = false }) { Text("OK") } },
+        title = { Text(stringResource(R.string.open_error_title)) },
+        text = { Text(stringResource(R.string.open_error_body)) },
+        confirmButton = { Button(onClick = { loadError = false }) { Text(stringResource(R.string.ok)) } },
     )
+    if (showSettings) SettingsDialog(account, onLanguage) { showSettings = false }
 }

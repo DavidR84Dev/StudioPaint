@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <string name="mode_studio">स्टूडियो</string>
+    <string name="mode_studio_desc">पैनल, ब्रश पर बारीक नियंत्रण और सभी टूल।</string>
+    <string name="mode_creative">क्रिएटिव</string>
+    <string name="mode_creative_desc">बड़ा कैनवास और कुछ आसान टूल।</string>
+
+    <string name="gallery_title">मेरे चित्र</string>
+    <string name="gallery_mode_studio">मोड: स्टूडियो</string>
+    <string name="gallery_mode_creative">मोड: क्रिएटिव</string>
+    <string name="new_drawing">नया चित्र</string>
+    <string name="drawing_default_name">चित्र %1$s</string>
+    <string name="gallery_empty">अभी कोई चित्र नहीं है। शुरू करने के लिए “नया चित्र” पर टैप करें।</string>
+    <string name="recovered">(पुनर्प्राप्त)</string>
+
+    <string name="delete">हटाएँ</string>
+    <string name="cancel">रद्द करें</string>
+    <string name="ok">ठीक है</string>
+    <string name="close">बंद करें</string>
+    <string name="done">हो गया</string>
+    <string name="continue_label">जारी रखें</string>
+    <string name="delete_title">यह चित्र हटाएँ?</string>
+    <string name="delete_body">“%1$s” इस टैबलेट से हटा दिया जाएगा। इसे वापस नहीं किया जा सकता। Google Drive में मौजूद प्रतियाँ बनी रहेंगी।</string>
+    <string name="open_error_title">खोला नहीं जा सका</string>
+    <string name="open_error_body">फ़ाइल खराब लगती है। उसे हटाया नहीं गया है।</string>
+
+    <string name="undo">पूर्ववत करें</string>
+    <string name="redo">फिर से करें</string>
+    <string name="fit">फ़िट करें</string>
+    <string name="clear">साफ़ करें</string>
+    <string name="export_png">PNG</string>
+    <string name="export_jpg">JPG</string>
+    <string name="back">वापस</string>
+
+    <string name="brush">ब्रश</string>
+    <string name="brush_pencil">पेंसिल</string>
+    <string name="brush_ink">स्याही</string>
+    <string name="brush_marker">मार्कर</string>
+    <string name="brush_airbrush">एयरब्रश</string>
+    <string name="eraser">रबर</string>
+    <string name="size_fmt">आकार: %1$d</string>
+    <string name="opacity_fmt">अपारदर्शिता: %1$d%%</string>
+    <string name="colour">रंग</string>
+    <string name="colour_n">रंग %1$d</string>
+    <string name="more_colours">और रंग</string>
+    <string name="canvas_desc">चित्र कैनवास</string>
+    <string name="clear_title">चित्र साफ़ करें?</string>
+    <string name="clear_body">इससे सभी लेयर की हर रेखा हट जाएगी। इसे वापस नहीं किया जा सकता।</string>
+    <string name="choose_colour">रंग चुनें</string>
+    <string name="hue">ह्यू</string>
+    <string name="saturation">संतृप्ति</string>
+    <string name="brightness">चमक</string>
+
+    <string name="layers">लेयर</string>
+    <string name="layer_add">जोड़ें</string>
+    <string name="layer_up">ऊपर</string>
+    <string name="layer_down">नीचे</string>
+    <string name="layer_opacity_fmt">लेयर की अपारदर्शिता: %1$d%%</string>
+    <string name="layer_default_name">लेयर %1$d</string>
+    <string name="saved_fmt">सहेजा गया: %1$s</string>
+
+    <string name="crash_text">पिछली बार ऐप अचानक बंद हो गया था। यह रिपोर्ट कॉपी करके डेवलपर को भेजें।</string>
+    <string name="copy_report">रिपोर्ट कॉपी करें</string>
+    <string name="copied">कॉपी हो गया</string>
+
+    <string name="settings">सेटिंग</string>
+    <string name="language">भाषा</string>
+    <string name="language_system">सिस्टम डिफ़ॉल्ट</string>
+    <string name="account">खाता</string>
+    <string name="welcome_title">StudioPaint में आपका स्वागत है</string>
+    <string name="welcome_text">अपने चित्र Google Drive के साथ सिंक करने के लिए Google से साइन इन करें, या ऐप को केवल इसी टैबलेट पर इस्तेमाल करें।</string>
+    <string name="sign_in_google">Google से साइन इन करें</string>
+    <string name="use_local">खाते के बिना जारी रखें</string>
+    <string name="account_local">केवल यह टैबलेट</string>
+    <string name="signed_in_as">%1$s के रूप में साइन इन</string>
+    <string name="sign_out">साइन आउट करें</string>
+    <string name="sync_now">Google Drive से सिंक करें</string>
+    <string name="sync_short">सिंक</string>
+    <string name="syncing">सिंक हो रहा है…</string>
+    <string name="sync_done">सिंक पूरा: %1$d अपलोड, %2$d डाउनलोड</string>
+    <string name="sync_failed">सिंक विफल रहा। %1$s</string>
+    <string name="last_sync_fmt">पिछला सिंक: %1$s</string>
+    <string name="never_synced">अभी तक सिंक नहीं हुआ</string>
+    <string name="sync_note">चित्र आपके Drive के “StudioPaint” फ़ोल्डर में रखे जाते हैं। ऐप केवल वही फ़ाइलें देख सकता है जो उसने खुद बनाई हैं।</string>
+    <string name="err_setup">इस बिल्ड में Google साइन-इन सेट अप नहीं है। docs/GOOGLE-DRIVE-SETUP.md देखें।</string>
+    <string name="err_play">इस डिवाइस पर Google Play services उपलब्ध नहीं हैं।</string>
+    <string name="err_cancelled">साइन-इन रद्द कर दिया गया।</string>
+    <string name="err_network">Google Drive से कनेक्शन नहीं है।</string>
+    <string name="err_other">अनपेक्षित त्रुटि: %1$s</string>
+</resources>

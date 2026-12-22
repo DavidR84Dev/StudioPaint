@@ -1,0 +1,32 @@
+# One-off: creates the fixed debug signing key if it is missing, commits it and records its SHA-1.
+# The key is public on purpose (it only signs debug/pre-release builds). Real releases will use a private key in secrets.
+name: debug-key
+on:
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/debug-key.yml"]
+permissions:
+  contents: write
+jobs:
+  key:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create key if missing
+        run: |
+          if [ ! -f keystore/studiopaint-debug.p12 ]; then
+            mkdir -p keystore
+            keytool -genkeypair -storetype PKCS12 -keystore keystore/studiopaint-debug.p12 \
+              -storepass android -keypass android -alias androiddebugkey \
+              -keyalg RSA -keysize 2048 -validity 36500 \
+              -dname "CN=StudioPaint Debug, O=StudioPaint, C=XX"
+          fi
+          keytool -list -v -storetype PKCS12 -keystore keystore/studiopaint-debug.p12 -storepass android \
+            | grep -E "SHA1|SHA256" | sed 's/^ *//' > keystore/FINGERPRINTS.txt
+          cat keystore/FINGERPRINTS.txt
+      - name: Commit
+        run: |
+          git config user.name "github-actions"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add keystore
+          git diff --cached --quiet || (git commit -m "Add fixed debug signing key and fingerprints" && git push)

@@ -10,8 +10,17 @@ android {
         applicationId = "app.studiopaint"
         minSdk = 29
         targetSdk = 34
-        versionCode = 7
-        versionName = "0.3.0"
+        versionCode = 8
+        versionName = "0.4.0"
+    }
+    // A fixed debug key (keystore/studiopaint-debug.p12, public on purpose) keeps the signature, and so the
+    // Google OAuth SHA-1, the same across CI builds. Falls back to the machine default if the file is absent.
+    val fixedKey = rootProject.file("keystore/studiopaint-debug.p12")
+    if (fixedKey.exists()) {
+        signingConfigs.getByName("debug") {
+            storeFile = fixedKey; storeType = "pkcs12"
+            storePassword = "android"; keyAlias = "androiddebugkey"; keyPassword = "android"
+        }
     }
     buildFeatures { compose = true }
     composeOptions { kotlinCompilerExtensionVersion = "1.5.14" }
@@ -38,5 +47,6 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.activity:activity-compose:1.9.1")
     implementation("androidx.core:core-ktx:1.13.1")
+    implementation("com.google.android.gms:play-services-auth:21.2.0")
     testImplementation("junit:junit:4.13.2")
 }

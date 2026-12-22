@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <string name="mode_studio">Студия</string>
+    <string name="mode_studio_desc">Панели, тонкая настройка кисти и все инструменты.</string>
+    <string name="mode_creative">Творчество</string>
+    <string name="mode_creative_desc">Большой холст и несколько простых инструментов.</string>
+
+    <string name="gallery_title">Мои рисунки</string>
+    <string name="gallery_mode_studio">Режим: Студия</string>
+    <string name="gallery_mode_creative">Режим: Творчество</string>
+    <string name="new_drawing">Новый рисунок</string>
+    <string name="drawing_default_name">Рисунок %1$s</string>
+    <string name="gallery_empty">Рисунков пока нет. Нажмите «Новый рисунок», чтобы начать.</string>
+    <string name="recovered">(восстановлен)</string>
+
+    <string name="delete">Удалить</string>
+    <string name="cancel">Отмена</string>
+    <string name="ok">ОК</string>
+    <string name="close">Закрыть</string>
+    <string name="done">Готово</string>
+    <string name="continue_label">Продолжить</string>
+    <string name="delete_title">Удалить этот рисунок?</string>
+    <string name="delete_body">«%1$s» будет удалён с этого планшета. Это нельзя отменить. Копии в Google Диске сохранятся.</string>
+    <string name="open_error_title">Не удалось открыть</string>
+    <string name="open_error_body">Файл выглядит повреждённым. Он не был удалён.</string>
+
+    <string name="undo">Отменить</string>
+    <string name="redo">Повторить</string>
+    <string name="fit">Вписать</string>
+    <string name="clear">Очистить</string>
+    <string name="export_png">PNG</string>
+    <string name="export_jpg">JPG</string>
+    <string name="back">Назад</string>
+
+    <string name="brush">Кисть</string>
+    <string name="brush_pencil">Карандаш</string>
+    <string name="brush_ink">Тушь</string>
+    <string name="brush_marker">Маркер</string>
+    <string name="brush_airbrush">Аэрограф</string>
+    <string name="eraser">Ластик</string>
+    <string name="size_fmt">Размер: %1$d</string>
+    <string name="opacity_fmt">Непрозрачность: %1$d%%</string>
+    <string name="colour">Цвет</string>
+    <string name="colour_n">Цвет %1$d</string>
+    <string name="more_colours">Другие цвета</string>
+    <string name="canvas_desc">Холст для рисования</string>
+    <string name="clear_title">Очистить рисунок?</string>
+    <string name="clear_body">Все штрихи на всех слоях будут удалены. Это нельзя отменить.</string>
+    <string name="choose_colour">Выберите цвет</string>
+    <string name="hue">Оттенок</string>
+    <string name="saturation">Насыщенность</string>
+    <string name="brightness">Яркость</string>
+
+    <string name="layers">Слои</string>
+    <string name="layer_add">Добавить</string>
+    <string name="layer_up">Вверх</string>
+    <string name="layer_down">Вниз</string>
+    <string name="layer_opacity_fmt">Непрозрачность слоя: %1$d%%</string>
+    <string name="layer_default_name">Слой %1$d</string>
+    <string name="saved_fmt">Сохранено: %1$s</string>
+
+    <string name="crash_text">В прошлый раз приложение неожиданно закрылось. Скопируйте этот отчёт и отправьте его разработчику.</string>
+    <string name="copy_report">Скопировать отчёт</string>
+    <string name="copied">Скопировано</string>
+
+    <string name="settings">Настройки</string>
+    <string name="language">Язык</string>
+    <string name="language_system">Как в системе</string>
+    <string name="account">Аккаунт</string>
+    <string name="welcome_title">Добро пожаловать в StudioPaint</string>
+    <string name="welcome_text">Войдите через Google, чтобы синхронизировать рисунки с Google Диском, или используйте приложение только на этом планшете.</string>
+    <string name="sign_in_google">Войти через Google</string>
+    <string name="use_local">Продолжить без аккаунта</string>
+    <string name="account_local">Только этот планшет</string>
+    <string name="signed_in_as">Вы вошли как %1$s</string>
+    <string name="sign_out">Выйти</string>
+    <string name="sync_now">Синхронизировать с Google Диском</string>
+    <string name="sync_short">Синхр.</string>
+    <string name="syncing">Синхронизация…</string>
+    <string name="sync_done">Синхронизировано: загружено %1$d, скачано %2$d</string>
+    <string name="sync_failed">Не удалось синхронизировать. %1$s</string>
+    <string name="last_sync_fmt">Последняя синхронизация: %1$s</string>
+    <string name="never_synced">Ещё не синхронизировано</string>
+    <string name="sync_note">Рисунки хранятся в папке «StudioPaint» на вашем Диске. Приложение видит только файлы, которые создало само.</string>
+    <string name="err_setup">Вход через Google не настроен в этой сборке. Следуйте docs/GOOGLE-DRIVE-SETUP.md.</string>
+    <string name="err_play">Сервисы Google Play недоступны на этом устройстве.</string>
+    <string name="err_cancelled">Вход отменён.</string>
+    <string name="err_network">Нет соединения с Google Диском.</string>
+    <string name="err_other">Непредвиденная ошибка: %1$s</string>
+</resources>

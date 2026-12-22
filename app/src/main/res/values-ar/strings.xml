@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <string name="mode_studio">الاستوديو</string>
+    <string name="mode_studio_desc">لوحات وتحكم دقيق بالفرشاة وجميع الأدوات.</string>
+    <string name="mode_creative">الإبداعي</string>
+    <string name="mode_creative_desc">لوحة كبيرة وبعض الأدوات البسيطة.</string>
+
+    <string name="gallery_title">رسوماتي</string>
+    <string name="gallery_mode_studio">الوضع: الاستوديو</string>
+    <string name="gallery_mode_creative">الوضع: الإبداعي</string>
+    <string name="new_drawing">رسم جديد</string>
+    <string name="drawing_default_name">رسم %1$s</string>
+    <string name="gallery_empty">لا توجد رسومات بعد. اضغط على «رسم جديد» للبدء.</string>
+    <string name="recovered">(تمت الاستعادة)</string>
+
+    <string name="delete">حذف</string>
+    <string name="cancel">إلغاء</string>
+    <string name="ok">حسنًا</string>
+    <string name="close">إغلاق</string>
+    <string name="done">تم</string>
+    <string name="continue_label">متابعة</string>
+    <string name="delete_title">هل تريد حذف هذا الرسم؟</string>
+    <string name="delete_body">سيتم حذف «%1$s» من هذا الجهاز اللوحي ولا يمكن التراجع عن ذلك. تبقى النسخ الموجودة في Google Drive.</string>
+    <string name="open_error_title">تعذّر الفتح</string>
+    <string name="open_error_body">يبدو أن الملف تالف. لم يتم حذفه.</string>
+
+    <string name="undo">تراجع</string>
+    <string name="redo">إعادة</string>
+    <string name="fit">ملاءمة</string>
+    <string name="clear">مسح</string>
+    <string name="export_png">PNG</string>
+    <string name="export_jpg">JPG</string>
+    <string name="back">رجوع</string>
+
+    <string name="brush">الفرشاة</string>
+    <string name="brush_pencil">قلم رصاص</string>
+    <string name="brush_ink">حبر</string>
+    <string name="brush_marker">قلم تحديد</string>
+    <string name="brush_airbrush">رذاذ</string>
+    <string name="eraser">ممحاة</string>
+    <string name="size_fmt">الحجم: %1$d</string>
+    <string name="opacity_fmt">العتامة: %1$d%%</string>
+    <string name="colour">اللون</string>
+    <string name="colour_n">اللون %1$d</string>
+    <string name="more_colours">المزيد من الألوان</string>
+    <string name="canvas_desc">لوحة الرسم</string>
+    <string name="clear_title">هل تريد مسح الرسم؟</string>
+    <string name="clear_body">سيؤدي هذا إلى إزالة كل الخطوط في جميع الطبقات ولا يمكن التراجع عنه.</string>
+    <string name="choose_colour">اختر لونًا</string>
+    <string name="hue">الصبغة</string>
+    <string name="saturation">التشبّع</string>
+    <string name="brightness">السطوع</string>
+
+    <string name="layers">الطبقات</string>
+    <string name="layer_add">إضافة</string>
+    <string name="layer_up">أعلى</string>
+    <string name="layer_down">أسفل</string>
+    <string name="layer_opacity_fmt">عتامة الطبقة: %1$d%%</string>
+    <string name="layer_default_name">طبقة %1$d</string>
+    <string name="saved_fmt">تم الحفظ: %1$s</string>
+
+    <string name="crash_text">أُغلق التطبيق بشكل غير متوقع في المرة الماضية. انسخ هذا التقرير وأرسله إلى المطوّر.</string>
+    <string name="copy_report">نسخ التقرير</string>
+    <string name="copied">تم النسخ</string>
+
+    <string name="settings">الإعدادات</string>
+    <string name="language">اللغة</string>
+    <string name="language_system">افتراضي النظام</string>
+    <string name="account">الحساب</string>
+    <string name="welcome_title">مرحبًا بك في StudioPaint</string>
+    <string name="welcome_text">سجّل الدخول باستخدام Google لمزامنة رسوماتك مع Google Drive، أو استخدم التطبيق على هذا الجهاز اللوحي فقط.</string>
+    <string name="sign_in_google">تسجيل الدخول باستخدام Google</string>
+    <string name="use_local">المتابعة بدون حساب</string>
+    <string name="account_local">هذا الجهاز فقط</string>
+    <string name="signed_in_as">تم تسجيل الدخول باسم %1$s</string>
+    <string name="sign_out">تسجيل الخروج</string>
+    <string name="sync_now">المزامنة مع Google Drive</string>
+    <string name="sync_short">مزامنة</string>
+    <string name="syncing">جارٍ المزامنة…</string>
+    <string name="sync_done">تمت المزامنة: رفع %1$d، تنزيل %2$d</string>
+    <string name="sync_failed">فشلت المزامنة. %1$s</string>
+    <string name="last_sync_fmt">آخر مزامنة: %1$s</string>
+    <string name="never_synced">لم تتم المزامنة بعد</string>
+    <string name="sync_note">تُحفظ الرسومات في مجلد «StudioPaint» داخل Drive الخاص بك. لا يرى التطبيق إلا الملفات التي أنشأها بنفسه.</string>
+    <string name="err_setup">تسجيل الدخول عبر Google غير مُعدّ في هذا الإصدار. اتبع docs/GOOGLE-DRIVE-SETUP.md.</string>
+    <string name="err_play">خدمات Google Play غير متاحة على هذا الجهاز.</string>
+    <string name="err_cancelled">تم إلغاء تسجيل الدخول.</string>
+    <string name="err_network">لا يوجد اتصال بـ Google Drive.</string>
+    <string name="err_other">خطأ غير متوقع: %1$s</string>
+</resources>

@@ -7,7 +7,13 @@ import android.graphics.Color as AColor
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.res.stringResource
+import app.studiopaint.account.AccountController
+import app.studiopaint.account.AccountDb
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -40,6 +46,8 @@ import java.util.Date
 import java.util.Locale
 
 class MainActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: android.content.Context) = super.attachBaseContext(LocaleHelper.wrap(newBase))
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installCrashLogger()
         super.onCreate(savedInstanceState)
@@ -53,6 +61,12 @@ class MainActivity : ComponentActivity() {
             }
             val prefs = getSharedPreferences("prefs", MODE_PRIVATE)
             val store = remember { ProjectStore(applicationContext) }
+            val account = remember { AccountController(this@MainActivity, AccountDb(applicationContext), store) }
+            val authLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { r ->
+                account.onAuthResult(r.resultCode, r.data)
+            }
+            account.launch = { sender -> authLauncher.launch(IntentSenderRequest.Builder(sender).build()) }
+            val setLanguage: (String?) -> Unit = { tag -> LocaleHelper.save(this@MainActivity, tag); recreate() }
             var mode by remember {
                 mutableStateOf(prefs.getString("mode", null)?.let { runCatching { Mode.valueOf(it) }.getOrNull() })
             }
@@ -61,9 +75,10 @@ class MainActivity : ComponentActivity() {
                 val m = mode
                 val o = open
                 when {
+                    account.user == null -> WelcomeScreen(account, setLanguage)
                     m == null -> ProfileSelector { mode = it; prefs.edit().putString("mode", it.name).apply() }
-                    o == null -> GalleryScreen(m, store, onOpen = { open = it },
-                        onSwitchMode = { mode = null; prefs.edit().remove("mode").apply() })
+                    o == null -> GalleryScreen(m, store, account, onOpen = { open = it },
+                        onSwitchMode = { mode = null; prefs.edit().remove("mode").apply() }, onLanguage = setLanguage)
                     else -> DrawingScreen(m, store, o) { open = null }
                 }
             }
@@ -95,16 +110,16 @@ private object BuildConfigInfo {
 fun CrashReport(text: String, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
     Column(Modifier.fillMaxSize().background(Color(0xFF1B1D21)).systemBarsPadding().padding(16.dp)) {
-        Text("The app closed unexpectedly last time. Copy this report and send it to the developer.",
+        Text(stringResource(R.string.crash_text),
             color = Color.White)
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Button(onClick = {
                 val cm = ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                 cm.setPrimaryClip(android.content.ClipData.newPlainText("crash", text))
-                Toast.makeText(ctx, "Copied", Toast.LENGTH_SHORT).show()
-            }) { Text("Copy report") }
-            OutlinedButton(onClick = onDismiss) { Text("Continue") }
+                Toast.makeText(ctx, ctx.getString(R.string.copied), Toast.LENGTH_SHORT).show()
+            }) { Text(stringResource(R.string.copy_report)) }
+            OutlinedButton(onClick = onDismiss) { Text(stringResource(R.string.continue_label)) }
         }
         Spacer(Modifier.height(8.dp))
         Text(text, color = Color(0xFFECEEF2), fontSize = 11.sp,
@@ -116,8 +131,8 @@ fun CrashReport(text: String, onDismiss: () -> Unit) {
 fun ProfileSelector(onPick: (Mode) -> Unit) {
     val c = LocalSpColors.current
     Row(Modifier.fillMaxSize().background(c.bg).padding(32.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-        ModeCard("Studio", "Panels, fine brush control and all tools.", Modifier.weight(1f)) { onPick(Mode.STUDIO) }
-        ModeCard("Creative", "A big canvas and a few simple tools.", Modifier.weight(1f)) { onPick(Mode.KIDS) }
+        ModeCard(stringResource(R.string.mode_studio), stringResource(R.string.mode_studio_desc), Modifier.weight(1f)) { onPick(Mode.STUDIO) }
+        ModeCard(stringResource(R.string.mode_creative), stringResource(R.string.mode_creative_desc), Modifier.weight(1f)) { onPick(Mode.KIDS) }
     }
 }
 
@@ -169,6 +184,7 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onExit:
         lifecycleOwner.lifecycle.addObserver(obs)
         onDispose { lifecycleOwner.lifecycle.removeObserver(obs) }
     }
+    val canvasDesc = stringResource(R.string.canvas_desc)
     view.brushColor = color
     view.brushSize = size
     view.brushAlpha = opacity
@@ -185,17 +201,17 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onExit:
         ) {
             key(version) {
                 val st = view.state
-                ToolButton("Undo", st?.canUndo == true, d.minTarget) { st?.undo(); view.invalidate(); version++ }
-                ToolButton("Redo", st?.canRedo == true, d.minTarget) { st?.redo(); view.invalidate(); version++ }
+                ToolButton(stringResource(R.string.undo), st?.canUndo == true, d.minTarget) { st?.undo(); view.invalidate(); version++ }
+                ToolButton(stringResource(R.string.redo), st?.canRedo == true, d.minTarget) { st?.redo(); view.invalidate(); version++ }
             }
-            ToolButton("Fit", true, d.minTarget) { view.resetView() }
-            ToolButton("Clear", true, d.minTarget) { confirmClear = true }
-            ToolButton("PNG", true, d.minTarget) { exportImage(ctx, view, false) }
-            ToolButton("JPG", true, d.minTarget) { exportImage(ctx, view, true) }
-            ToolButton("Back", true, d.minTarget) { snap(false)?.let { store.saveBlocking(it) }; onExit() }
+            ToolButton(stringResource(R.string.fit), true, d.minTarget) { view.resetView() }
+            ToolButton(stringResource(R.string.clear), true, d.minTarget) { confirmClear = true }
+            ToolButton(stringResource(R.string.export_png), true, d.minTarget) { exportImage(ctx, view, false) }
+            ToolButton(stringResource(R.string.export_jpg), true, d.minTarget) { exportImage(ctx, view, true) }
+            ToolButton(stringResource(R.string.back), true, d.minTarget) { snap(false)?.let { store.saveBlocking(it) }; onExit() }
         }
         Box(Modifier.weight(1f).fillMaxHeight().padding(8.dp)) {
-            AndroidView(factory = { view }, modifier = Modifier.fillMaxSize().semantics { contentDescription = "Drawing canvas" })
+            AndroidView(factory = { view }, modifier = Modifier.fillMaxSize().semantics { contentDescription = canvasDesc })
         }
         // brush and colour panel
         Column(
@@ -203,33 +219,34 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onExit:
                 .verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text("Brush", color = c.text, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+            Text(stringResource(R.string.brush), color = c.text, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
             val kinds = if (kids) listOf(BrushKind.PENCIL, BrushKind.MARKER, BrushKind.AIRBRUSH) else BrushKind.values().toList()
-            kinds.forEach { k -> ChoiceButton(k.label, !eraser && brush == k, d.minTarget) { brush = k; eraser = false } }
-            ChoiceButton("Eraser", eraser, d.minTarget) { eraser = true }
-            Text("Size: " + size.toInt(), color = c.text)
+            kinds.forEach { k -> ChoiceButton(brushLabel(k), !eraser && brush == k, d.minTarget) { brush = k; eraser = false } }
+            ChoiceButton(stringResource(R.string.eraser), eraser, d.minTarget) { eraser = true }
+            Text(stringResource(R.string.size_fmt, size.toInt()), color = c.text)
             androidx.compose.material3.Slider(value = size, onValueChange = { size = it }, valueRange = 2f..80f)
             if (!kids) {
-                Text("Opacity: " + (opacity * 100).toInt() + "%", color = c.text)
+                Text(stringResource(R.string.opacity_fmt, (opacity * 100).toInt()), color = c.text)
                 androidx.compose.material3.Slider(value = opacity, onValueChange = { opacity = it }, valueRange = 0.1f..1f)
             }
-            Text("Colour", color = c.text, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+            Text(stringResource(R.string.colour), color = c.text, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
             palette.take(if (kids) 8 else palette.size).chunked(4).forEach { rowColors ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     rowColors.forEach { col ->
+                        val swatchDesc = stringResource(R.string.colour_n, palette.indexOf(col) + 1)
                         Box(
                             Modifier.size(if (kids) 40.dp else 44.dp).background(Color(col), CircleShape)
                                 .then(if (col == color && !eraser) Modifier.border(3.dp, c.focus, CircleShape)
                                       else Modifier.border(1.dp, c.border, CircleShape))
                                 .clickable { color = col; eraser = false }
-                                .semantics { contentDescription = "Colour " + (palette.indexOf(col) + 1) }
+                                .semantics { contentDescription = swatchDesc }
                         )
                     }
                 }
             }
             OutlinedButton(onClick = { showPicker = true }, modifier = Modifier.heightIn(min = d.minTarget).fillMaxWidth()) {
                 Box(Modifier.size(20.dp).background(Color(color), CircleShape).border(1.dp, c.border, CircleShape))
-                Spacer(Modifier.width(8.dp)); Text("More colours")
+                Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.more_colours))
             }
             if (!kids) key(version) { view.state?.let { LayersPanel(it, d.minTarget, view) { version++ } } }
         }
@@ -238,38 +255,38 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onExit:
     if (showPicker) ColorPickerDialog(color, { color = it; eraser = false }) { showPicker = false }
     if (confirmClear) androidx.compose.material3.AlertDialog(
         onDismissRequest = { confirmClear = false },
-        title = { Text("Clear the drawing?") },
-        text = { Text("This removes every stroke on every layer. You can not undo it.") },
-        confirmButton = { Button(onClick = { view.state?.clearAll(); view.invalidate(); version++; confirmClear = false }) { Text("Clear") } },
-        dismissButton = { OutlinedButton(onClick = { confirmClear = false }) { Text("Cancel") } },
+        title = { Text(stringResource(R.string.clear_title)) },
+        text = { Text(stringResource(R.string.clear_body)) },
+        confirmButton = { Button(onClick = { view.state?.clearAll(); view.invalidate(); version++; confirmClear = false }) { Text(stringResource(R.string.clear)) } },
+        dismissButton = { OutlinedButton(onClick = { confirmClear = false }) { Text(stringResource(R.string.cancel)) } },
     )
 }
 
 @Composable
 fun LayersPanel(st: DrawingState, minSize: androidx.compose.ui.unit.Dp, view: CanvasView, changed: () -> Unit) {
     val c = LocalSpColors.current
-    Text("Layers", color = c.text, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+    Text(stringResource(R.string.layers), color = c.text, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         OutlinedButton({ st.addLayer(); view.invalidate(); changed() }, Modifier.weight(1f).heightIn(min = minSize),
-            contentPadding = PaddingValues(2.dp)) { Text("Add", maxLines = 1) }
+            contentPadding = PaddingValues(2.dp)) { Text(stringResource(R.string.layer_add), maxLines = 1) }
         OutlinedButton({ st.deleteActive(); view.invalidate(); changed() }, Modifier.weight(1f).heightIn(min = minSize),
-            enabled = st.layers.size > 1, contentPadding = PaddingValues(2.dp)) { Text("Delete", maxLines = 1) }
+            enabled = st.layers.size > 1, contentPadding = PaddingValues(2.dp)) { Text(stringResource(R.string.delete), maxLines = 1) }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         OutlinedButton({ st.moveActive(true); view.invalidate(); changed() }, Modifier.weight(1f).heightIn(min = minSize),
-            enabled = st.activeIndex < st.layers.size - 1, contentPadding = PaddingValues(2.dp)) { Text("Up", maxLines = 1) }
+            enabled = st.activeIndex < st.layers.size - 1, contentPadding = PaddingValues(2.dp)) { Text(stringResource(R.string.layer_up), maxLines = 1) }
         OutlinedButton({ st.moveActive(false); view.invalidate(); changed() }, Modifier.weight(1f).heightIn(min = minSize),
-            enabled = st.activeIndex > 0, contentPadding = PaddingValues(2.dp)) { Text("Down", maxLines = 1) }
+            enabled = st.activeIndex > 0, contentPadding = PaddingValues(2.dp)) { Text(stringResource(R.string.layer_down), maxLines = 1) }
     }
     for (i in st.layers.indices.reversed()) {
         val l = st.layers[i]
         Row(verticalAlignment = Alignment.CenterVertically) {
             androidx.compose.material3.Checkbox(checked = l.visible, onCheckedChange = { l.visible = it; view.invalidate(); changed() })
-            ChoiceButton(l.name, i == st.activeIndex, minSize) { st.select(i); changed() }
+            ChoiceButton(layerLabel(l.name), i == st.activeIndex, minSize) { st.select(i); changed() }
         }
     }
     var op by remember(st.activeIndex, st.layers.size) { mutableFloatStateOf(st.active.opacity) }
-    Text("Layer opacity: " + (op * 100).toInt() + "%", color = c.text)
+    Text(stringResource(R.string.layer_opacity_fmt, (op * 100).toInt()), color = c.text)
     androidx.compose.material3.Slider(value = op, onValueChange = { op = it; st.active.opacity = it; view.invalidate() }, valueRange = 0f..1f)
 }
 
@@ -282,17 +299,17 @@ fun ColorPickerDialog(initial: Int, onPick: (Int) -> Unit, onClose: () -> Unit) 
     val current = AColor.HSVToColor(floatArrayOf(h, s, v))
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onClose,
-        title = { Text("Choose a colour") },
+        title = { Text(stringResource(R.string.choose_colour)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Box(Modifier.fillMaxWidth().height(56.dp).background(Color(current), RoundedCornerShape(12.dp)))
                 Text("#" + Integer.toHexString(current and 0xFFFFFF).padStart(6, '0').uppercase())
-                Text("Hue"); androidx.compose.material3.Slider(value = h, onValueChange = { h = it; onPick(AColor.HSVToColor(floatArrayOf(h, s, v))) }, valueRange = 0f..360f)
-                Text("Saturation"); androidx.compose.material3.Slider(value = s, onValueChange = { s = it; onPick(AColor.HSVToColor(floatArrayOf(h, s, v))) }, valueRange = 0f..1f)
-                Text("Brightness"); androidx.compose.material3.Slider(value = v, onValueChange = { v = it; onPick(AColor.HSVToColor(floatArrayOf(h, s, v))) }, valueRange = 0f..1f)
+                Text(stringResource(R.string.hue)); androidx.compose.material3.Slider(value = h, onValueChange = { h = it; onPick(AColor.HSVToColor(floatArrayOf(h, s, v))) }, valueRange = 0f..360f)
+                Text(stringResource(R.string.saturation)); androidx.compose.material3.Slider(value = s, onValueChange = { s = it; onPick(AColor.HSVToColor(floatArrayOf(h, s, v))) }, valueRange = 0f..1f)
+                Text(stringResource(R.string.brightness)); androidx.compose.material3.Slider(value = v, onValueChange = { v = it; onPick(AColor.HSVToColor(floatArrayOf(h, s, v))) }, valueRange = 0f..1f)
             }
         },
-        confirmButton = { Button(onClick = onClose) { Text("Done") } },
+        confirmButton = { Button(onClick = onClose) { Text(stringResource(R.string.done)) } },
     )
 }
 
@@ -318,5 +335,20 @@ private fun exportImage(ctx: android.content.Context, view: CanvasView, jpg: Boo
     f.outputStream().use {
         if (jpg) out.compress(Bitmap.CompressFormat.JPEG, 92, it) else out.compress(Bitmap.CompressFormat.PNG, 100, it)
     }
-    Toast.makeText(ctx, "Saved: " + f.name, Toast.LENGTH_SHORT).show()
+    Toast.makeText(ctx, ctx.getString(R.string.saved_fmt, f.name), Toast.LENGTH_SHORT).show()
+}
+
+@Composable
+private fun brushLabel(k: BrushKind): String = stringResource(when (k) {
+    BrushKind.PENCIL -> R.string.brush_pencil
+    BrushKind.INK -> R.string.brush_ink
+    BrushKind.MARKER -> R.string.brush_marker
+    BrushKind.AIRBRUSH -> R.string.brush_airbrush
+})
+
+/** Layers get an English "Layer N" name when created; show it in the user's language. Names are stored unchanged. */
+@Composable
+private fun layerLabel(name: String): String {
+    val n = Regex("^Layer (\\d+)$").matchEntire(name)?.groupValues?.get(1)?.toIntOrNull()
+    return if (n != null) stringResource(R.string.layer_default_name, n) else name
 }

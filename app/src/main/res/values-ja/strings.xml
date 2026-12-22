@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <string name="mode_studio">スタジオ</string>
+    <string name="mode_studio_desc">パネル、細かなブラシ調整、すべてのツール。</string>
+    <string name="mode_creative">クリエイティブ</string>
+    <string name="mode_creative_desc">大きなキャンバスと、いくつかのシンプルなツール。</string>
+
+    <string name="gallery_title">マイ作品</string>
+    <string name="gallery_mode_studio">モード：スタジオ</string>
+    <string name="gallery_mode_creative">モード：クリエイティブ</string>
+    <string name="new_drawing">新しい作品</string>
+    <string name="drawing_default_name">作品 %1$s</string>
+    <string name="gallery_empty">まだ作品がありません。「新しい作品」をタップして始めましょう。</string>
+    <string name="recovered">（復元済み）</string>
+
+    <string name="delete">削除</string>
+    <string name="cancel">キャンセル</string>
+    <string name="ok">OK</string>
+    <string name="close">閉じる</string>
+    <string name="done">完了</string>
+    <string name="continue_label">続ける</string>
+    <string name="delete_title">この作品を削除しますか？</string>
+    <string name="delete_body">「%1$s」をこのタブレットから削除します。元に戻せません。Google ドライブのコピーは残ります。</string>
+    <string name="open_error_title">開けませんでした</string>
+    <string name="open_error_body">ファイルが壊れているようです。削除はされていません。</string>
+
+    <string name="undo">元に戻す</string>
+    <string name="redo">やり直す</string>
+    <string name="fit">全体表示</string>
+    <string name="clear">消去</string>
+    <string name="export_png">PNG</string>
+    <string name="export_jpg">JPG</string>
+    <string name="back">戻る</string>
+
+    <string name="brush">ブラシ</string>
+    <string name="brush_pencil">鉛筆</string>
+    <string name="brush_ink">インク</string>
+    <string name="brush_marker">マーカー</string>
+    <string name="brush_airbrush">エアブラシ</string>
+    <string name="eraser">消しゴム</string>
+    <string name="size_fmt">サイズ：%1$d</string>
+    <string name="opacity_fmt">不透明度：%1$d%%</string>
+    <string name="colour">色</string>
+    <string name="colour_n">色 %1$d</string>
+    <string name="more_colours">その他の色</string>
+    <string name="canvas_desc">描画キャンバス</string>
+    <string name="clear_title">作品を消去しますか？</string>
+    <string name="clear_body">すべてのレイヤーのすべての線が削除されます。元に戻せません。</string>
+    <string name="choose_colour">色を選択</string>
+    <string name="hue">色相</string>
+    <string name="saturation">彩度</string>
+    <string name="brightness">明度</string>
+
+    <string name="layers">レイヤー</string>
+    <string name="layer_add">追加</string>
+    <string name="layer_up">上へ</string>
+    <string name="layer_down">下へ</string>
+    <string name="layer_opacity_fmt">レイヤーの不透明度：%1$d%%</string>
+    <string name="layer_default_name">レイヤー %1$d</string>
+    <string name="saved_fmt">保存しました：%1$s</string>
+
+    <string name="crash_text">前回、アプリが予期せず終了しました。このレポートをコピーして開発者に送ってください。</string>
+    <string name="copy_report">レポートをコピー</string>
+    <string name="copied">コピーしました</string>
+
+    <string name="settings">設定</string>
+    <string name="language">言語</string>
+    <string name="language_system">システムの設定に従う</string>
+    <string name="account">アカウント</string>
+    <string name="welcome_title">StudioPaint へようこそ</string>
+    <string name="welcome_text">Google でログインすると作品を Google ドライブと同期できます。このタブレットだけで使うこともできます。</string>
+    <string name="sign_in_google">Google でログイン</string>
+    <string name="use_local">アカウントなしで続ける</string>
+    <string name="account_local">このタブレットのみ</string>
+    <string name="signed_in_as">%1$s としてログイン中</string>
+    <string name="sign_out">ログアウト</string>
+    <string name="sync_now">Google ドライブと同期</string>
+    <string name="sync_short">同期</string>
+    <string name="syncing">同期中…</string>
+    <string name="sync_done">同期完了：アップロード %1$d 件、ダウンロード %2$d 件</string>
+    <string name="sync_failed">同期に失敗しました。%1$s</string>
+    <string name="last_sync_fmt">前回の同期：%1$s</string>
+    <string name="never_synced">まだ同期していません</string>
+    <string name="sync_note">作品はドライブの「StudioPaint」フォルダに保存されます。アプリが見られるのは、アプリ自身が作成したファイルだけです。</string>
+    <string name="err_setup">このビルドでは Google ログインが設定されていません。docs/GOOGLE-DRIVE-SETUP.md を参照してください。</string>
+    <string name="err_play">このデバイスでは Google Play 開発者サービスを利用できません。</string>
+    <string name="err_cancelled">ログインがキャンセルされました。</string>
+    <string name="err_network">Google ドライブに接続できません。</string>
+    <string name="err_other">予期しないエラー：%1$s</string>
+</resources>

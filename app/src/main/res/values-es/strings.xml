@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <string name="mode_studio">Studio</string>
+    <string name="mode_studio_desc">Paneles, control fino del pincel y todas las herramientas.</string>
+    <string name="mode_creative">Creativo</string>
+    <string name="mode_creative_desc">Un lienzo grande y pocas herramientas sencillas.</string>
+
+    <string name="gallery_title">Mis dibujos</string>
+    <string name="gallery_mode_studio">Modo: Studio</string>
+    <string name="gallery_mode_creative">Modo: Creativo</string>
+    <string name="new_drawing">Nuevo dibujo</string>
+    <string name="drawing_default_name">Dibujo %1$s</string>
+    <string name="gallery_empty">Aún no hay dibujos. Toca «Nuevo dibujo» para empezar.</string>
+    <string name="recovered">(recuperado)</string>
+
+    <string name="delete">Borrar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="ok">Aceptar</string>
+    <string name="close">Cerrar</string>
+    <string name="done">Listo</string>
+    <string name="continue_label">Continuar</string>
+    <string name="delete_title">¿Borrar este dibujo?</string>
+    <string name="delete_body">«%1$s» se quitará de esta tablet. No se puede deshacer. Las copias en Google Drive se conservan.</string>
+    <string name="open_error_title">No se pudo abrir</string>
+    <string name="open_error_body">El archivo parece dañado. No se ha borrado.</string>
+
+    <string name="undo">Deshacer</string>
+    <string name="redo">Rehacer</string>
+    <string name="fit">Ajustar</string>
+    <string name="clear">Limpiar</string>
+    <string name="export_png">PNG</string>
+    <string name="export_jpg">JPG</string>
+    <string name="back">Volver</string>
+
+    <string name="brush">Pincel</string>
+    <string name="brush_pencil">Lápiz</string>
+    <string name="brush_ink">Tinta</string>
+    <string name="brush_marker">Marcador</string>
+    <string name="brush_airbrush">Aerógrafo</string>
+    <string name="eraser">Borrador</string>
+    <string name="size_fmt">Tamaño: %1$d</string>
+    <string name="opacity_fmt">Opacidad: %1$d%%</string>
+    <string name="colour">Color</string>
+    <string name="colour_n">Color %1$d</string>
+    <string name="more_colours">Más colores</string>
+    <string name="canvas_desc">Lienzo de dibujo</string>
+    <string name="clear_title">¿Limpiar el dibujo?</string>
+    <string name="clear_body">Se quitan todos los trazos de todas las capas. No se puede deshacer.</string>
+    <string name="choose_colour">Elige un color</string>
+    <string name="hue">Tono</string>
+    <string name="saturation">Saturación</string>
+    <string name="brightness">Brillo</string>
+
+    <string name="layers">Capas</string>
+    <string name="layer_add">Añadir</string>
+    <string name="layer_up">Subir</string>
+    <string name="layer_down">Bajar</string>
+    <string name="layer_opacity_fmt">Opacidad de la capa: %1$d%%</string>
+    <string name="layer_default_name">Capa %1$d</string>
+    <string name="saved_fmt">Guardado: %1$s</string>
+
+    <string name="crash_text">La app se cerró de forma inesperada la última vez. Copia este informe y envíalo al desarrollador.</string>
+    <string name="copy_report">Copiar informe</string>
+    <string name="copied">Copiado</string>
+
+    <string name="settings">Ajustes</string>
+    <string name="language">Idioma</string>
+    <string name="language_system">Predeterminado del sistema</string>
+    <string name="account">Cuenta</string>
+    <string name="welcome_title">Bienvenido a StudioPaint</string>
+    <string name="welcome_text">Inicia sesión con Google para sincronizar tus dibujos con Google Drive, o usa la app solo en esta tablet.</string>
+    <string name="sign_in_google">Iniciar sesión con Google</string>
+    <string name="use_local">Continuar sin cuenta</string>
+    <string name="account_local">Solo en esta tablet</string>
+    <string name="signed_in_as">Sesión iniciada como %1$s</string>
+    <string name="sign_out">Cerrar sesión</string>
+    <string name="sync_now">Sincronizar con Google Drive</string>
+    <string name="sync_short">Sincronizar</string>
+    <string name="syncing">Sincronizando…</string>
+    <string name="sync_done">Sincronizado: %1$d subidos, %2$d descargados</string>
+    <string name="sync_failed">La sincronización falló. %1$s</string>
+    <string name="last_sync_fmt">Última sincronización: %1$s</string>
+    <string name="never_synced">Aún sin sincronizar</string>
+    <string name="sync_note">Los dibujos se guardan en una carpeta «StudioPaint» de tu Drive. La app solo ve los archivos que ella misma crea.</string>
+    <string name="err_setup">El inicio de sesión de Google no está configurado en esta versión. Sigue docs/GOOGLE-DRIVE-SETUP.md.</string>
+    <string name="err_play">Los servicios de Google Play no están disponibles en este dispositivo.</string>
+    <string name="err_cancelled">Se canceló el inicio de sesión.</string>
+    <string name="err_network">No hay conexión con Google Drive.</string>
+    <string name="err_other">Error inesperado: %1$s</string>
+</resources>

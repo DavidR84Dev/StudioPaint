@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <string name="mode_studio">专业模式</string>
+    <string name="mode_studio_desc">面板、精细的笔刷控制和全部工具。</string>
+    <string name="mode_creative">创意模式</string>
+    <string name="mode_creative_desc">大画布和少量简单工具。</string>
+
+    <string name="gallery_title">我的画作</string>
+    <string name="gallery_mode_studio">模式：专业</string>
+    <string name="gallery_mode_creative">模式：创意</string>
+    <string name="new_drawing">新建画作</string>
+    <string name="drawing_default_name">画作 %1$s</string>
+    <string name="gallery_empty">还没有画作。点按“新建画作”开始。</string>
+    <string name="recovered">（已恢复）</string>
+
+    <string name="delete">删除</string>
+    <string name="cancel">取消</string>
+    <string name="ok">确定</string>
+    <string name="close">关闭</string>
+    <string name="done">完成</string>
+    <string name="continue_label">继续</string>
+    <string name="delete_title">删除这幅画？</string>
+    <string name="delete_body">“%1$s”将从这台平板中删除，且无法撤销。Google 云端硬盘中的副本会保留。</string>
+    <string name="open_error_title">无法打开</string>
+    <string name="open_error_body">文件似乎已损坏，但没有被删除。</string>
+
+    <string name="undo">撤销</string>
+    <string name="redo">重做</string>
+    <string name="fit">适应</string>
+    <string name="clear">清空</string>
+    <string name="export_png">PNG</string>
+    <string name="export_jpg">JPG</string>
+    <string name="back">返回</string>
+
+    <string name="brush">笔刷</string>
+    <string name="brush_pencil">铅笔</string>
+    <string name="brush_ink">墨水笔</string>
+    <string name="brush_marker">马克笔</string>
+    <string name="brush_airbrush">喷枪</string>
+    <string name="eraser">橡皮擦</string>
+    <string name="size_fmt">大小：%1$d</string>
+    <string name="opacity_fmt">不透明度：%1$d%%</string>
+    <string name="colour">颜色</string>
+    <string name="colour_n">颜色 %1$d</string>
+    <string name="more_colours">更多颜色</string>
+    <string name="canvas_desc">绘画画布</string>
+    <string name="clear_title">清空画作？</string>
+    <string name="clear_body">这会删除所有图层上的全部笔画，且无法撤销。</string>
+    <string name="choose_colour">选择颜色</string>
+    <string name="hue">色相</string>
+    <string name="saturation">饱和度</string>
+    <string name="brightness">明度</string>
+
+    <string name="layers">图层</string>
+    <string name="layer_add">添加</string>
+    <string name="layer_up">上移</string>
+    <string name="layer_down">下移</string>
+    <string name="layer_opacity_fmt">图层不透明度：%1$d%%</string>
+    <string name="layer_default_name">图层 %1$d</string>
+    <string name="saved_fmt">已保存：%1$s</string>
+
+    <string name="crash_text">应用上次意外关闭。请复制此报告并发送给开发者。</string>
+    <string name="copy_report">复制报告</string>
+    <string name="copied">已复制</string>
+
+    <string name="settings">设置</string>
+    <string name="language">语言</string>
+    <string name="language_system">跟随系统</string>
+    <string name="account">账号</string>
+    <string name="welcome_title">欢迎使用 StudioPaint</string>
+    <string name="welcome_text">使用 Google 登录，可将画作同步到 Google 云端硬盘；也可以只在这台平板上使用。</string>
+    <string name="sign_in_google">使用 Google 登录</string>
+    <string name="use_local">不登录，继续使用</string>
+    <string name="account_local">仅限这台平板</string>
+    <string name="signed_in_as">已登录：%1$s</string>
+    <string name="sign_out">退出登录</string>
+    <string name="sync_now">与 Google 云端硬盘同步</string>
+    <string name="sync_short">同步</string>
+    <string name="syncing">正在同步…</string>
+    <string name="sync_done">同步完成：上传 %1$d 个，下载 %2$d 个</string>
+    <string name="sync_failed">同步失败。%1$s</string>
+    <string name="last_sync_fmt">上次同步：%1$s</string>
+    <string name="never_synced">尚未同步</string>
+    <string name="sync_note">画作保存在你云端硬盘中的“StudioPaint”文件夹里。应用只能看到它自己创建的文件。</string>
+    <string name="err_setup">此版本尚未配置 Google 登录。请参阅 docs/GOOGLE-DRIVE-SETUP.md。</string>
+    <string name="err_play">此设备上没有可用的 Google Play 服务。</string>
+    <string name="err_cancelled">登录已取消。</string>
+    <string name="err_network">无法连接到 Google 云端硬盘。</string>
+    <string name="err_other">意外错误：%1$s</string>
+</resources>
