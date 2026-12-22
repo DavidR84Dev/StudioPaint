@@ -208,7 +208,7 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onExit:
             ToolButton(stringResource(R.string.clear), true, d.minTarget) { confirmClear = true }
             ToolButton(stringResource(R.string.export_png), true, d.minTarget) { exportImage(ctx, view, false) }
             ToolButton(stringResource(R.string.export_jpg), true, d.minTarget) { exportImage(ctx, view, true) }
-            ToolButton(stringResource(R.string.back), true, d.minTarget) { snap(false)?.let { store.saveBlocking(it) }; onExit() }
+            ToolButton(stringResource(R.string.back), true, d.minTarget) { snap(false)?.let { store.saveBlocking(it) }; store.release(project.id); onExit() }
         }
         Box(Modifier.weight(1f).fillMaxHeight().padding(8.dp)) {
             AndroidView(factory = { view }, modifier = Modifier.fillMaxSize().semantics { contentDescription = canvasDesc })

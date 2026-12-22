@@ -4,14 +4,13 @@ package app.studiopaint.project
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.Paint
 import app.studiopaint.canvas.DrawingState
 import app.studiopaint.canvas.Layer
+import app.studiopaint.canvas.TileGrid
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.BufferedOutputStream
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.util.UUID
@@ -21,8 +20,12 @@ import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 
 /**
- * Projects live as one ZIP each: manifest.json, layers/<id>.png, thumb.png (the open format from architecture.md).
+ * Projects live as one ZIP each: manifest.json, layers/<layerId>/<x>_<y>.png (one PNG per non-empty 256 px tile),
+ * thumb.png. Format 1 (one PNG per layer) is still read and is rewritten as format 2 on the next save.
  * The file is written to a temp name and renamed, so a crash mid-write never destroys the previous save.
+ *
+ * Saving is incremental: while a project is open the store keeps the PNG bytes of every tile (a [Session]);
+ * a save only encodes the tiles that changed since the previous one and re-packs the rest as they are.
  * Undo history is not stored: after reopening, the last saved pixels are the starting point.
  */
 class ProjectStore(ctx: Context) {
@@ -30,55 +33,95 @@ class ProjectStore(ctx: Context) {
     private val io = Executors.newSingleThreadExecutor()
 
     class Info(val id: String, val name: String, val mode: String, val updatedAt: Long, val dirty: Boolean, val thumb: Bitmap?)
-    class LayerSnap(val id: Int, val name: String, val visible: Boolean, val opacity: Float, val bitmap: Bitmap)
+    class TileSnap(val key: Long, val bitmap: Bitmap)
+    class LayerSnap(val id: Int, val name: String, val visible: Boolean, val opacity: Float, val tiles: List<TileSnap>)
     class Snapshot(
         val id: String, val name: String, val mode: String, val createdAt: Long,
         val width: Int, val height: Int, val activeIndex: Int, val layers: List<LayerSnap>, val dirty: Boolean,
+        /** true: carries every tile and replaces the cache; false: only the tiles that changed. */
+        val full: Boolean, val thumb: Bitmap?,
     )
     class Loaded(val name: String, val mode: String, val createdAt: Long, val state: DrawingState)
+
+    /** Encoded tiles per layer, plus the thumbnail, for one open project. */
+    private class Session {
+        val tiles = HashMap<Int, HashMap<Long, ByteArray>>()
+        var thumb: ByteArray? = null
+    }
+    private val sessions = HashMap<String, Session>()
 
     fun newId(): String = UUID.randomUUID().toString()
     private fun file(id: String) = File(dir, "$id.spaint")
 
-    /** Copies the pixels on the calling thread so the writer can run while drawing continues. */
-    fun snapshot(id: String, name: String, mode: String, createdAt: Long, st: DrawingState, dirty: Boolean): Snapshot =
-        Snapshot(id, name, mode, createdAt, st.width, st.height, st.activeIndex,
-            st.layers.map { LayerSnap(it.id, it.name, it.visible, it.opacity, it.bitmap.copy(Bitmap.Config.ARGB_8888, false)) }, dirty)
-
-    fun saveAsync(s: Snapshot) { io.execute { runCatching { write(s) } } }
-    fun saveBlocking(s: Snapshot) { io.submit { runCatching { write(s) } }.get() }
-
-    private fun write(s: Snapshot) {
-        val tmp = File(dir, s.id + ".tmp")
-        ZipOutputStream(BufferedOutputStream(FileOutputStream(tmp))).use { zip ->
-            val m = JSONObject()
-                .put("format", 1).put("name", s.name).put("mode", s.mode)
-                .put("width", s.width).put("height", s.height)
-                .put("createdAt", s.createdAt).put("updatedAt", System.currentTimeMillis())
-                .put("dirty", s.dirty).put("activeIndex", s.activeIndex)
-            val arr = JSONArray()
-            for (l in s.layers) arr.put(JSONObject().put("id", l.id).put("name", l.name)
-                .put("visible", l.visible).put("opacity", l.opacity.toDouble()).put("file", "layers/" + l.id + ".png"))
-            m.put("layers", arr)
-            zip.putNextEntry(ZipEntry("manifest.json")); zip.write(m.toString().toByteArray()); zip.closeEntry()
-            for (l in s.layers) {
-                zip.putNextEntry(ZipEntry("layers/" + l.id + ".png"))
-                l.bitmap.compress(Bitmap.CompressFormat.PNG, 100, zip); zip.closeEntry()
-            }
-            zip.putNextEntry(ZipEntry("thumb.png"))
-            thumbnail(s).compress(Bitmap.CompressFormat.PNG, 90, zip); zip.closeEntry()
+    /** Copies only the changed tiles (all of them on the first save), so the writer can run while drawing continues. */
+    fun snapshot(id: String, name: String, mode: String, createdAt: Long, st: DrawingState, dirty: Boolean): Snapshot {
+        val (full, haveThumb) = synchronized(sessions) { val s = sessions[id]; Pair(s == null, s?.thumb != null) }
+        val layers = st.layers.map { l ->
+            LayerSnap(l.id, l.name, l.visible, l.opacity, l.takeTiles(full).map { TileSnap(it.first, it.second) })
         }
-        if (!tmp.renameTo(file(s.id))) { file(s.id).delete(); tmp.renameTo(file(s.id)) }
+        // the thumbnail is redrawn when leaving the drawing, not on every autosave
+        val thumb = if (full || !haveThumb || !dirty) st.thumbnail(320) else null
+        return Snapshot(id, name, mode, createdAt, st.width, st.height, st.activeIndex, layers, dirty, full, thumb)
     }
 
-    private fun thumbnail(s: Snapshot): Bitmap {
-        val scale = 320f / maxOf(s.width, s.height)
-        val tw = maxOf(1, (s.width * scale).toInt()); val th = maxOf(1, (s.height * scale).toInt())
-        val out = Bitmap.createBitmap(tw, th, Bitmap.Config.ARGB_8888)
-        val c = Canvas(out); c.drawColor(Color.WHITE); c.scale(scale, scale)
-        val p = Paint(Paint.FILTER_BITMAP_FLAG)
-        for (l in s.layers) if (l.visible) { p.alpha = (l.opacity.coerceIn(0f, 1f) * 255).toInt(); c.drawBitmap(l.bitmap, 0f, 0f, p) }
-        return out
+    fun saveAsync(s: Snapshot) { io.execute { saveNow(s) } }
+    fun saveBlocking(s: Snapshot) { io.submit { saveNow(s) }.get() }
+
+    /** Forget the cached tiles of a project that was closed (its file is the source of truth again). */
+    fun release(id: String) { synchronized(sessions) { sessions.remove(id) } }
+
+    private fun saveNow(s: Snapshot) {
+        // if anything fails, drop the cache: the next snapshot then carries every tile again
+        if (runCatching { write(s) }.isFailure) synchronized(sessions) { sessions.remove(s.id) }
+    }
+
+    private fun encode(b: Bitmap): ByteArray {
+        val o = ByteArrayOutputStream(); b.compress(Bitmap.CompressFormat.PNG, 100, o); return o.toByteArray()
+    }
+
+    private fun isEmpty(b: Bitmap): Boolean {
+        val px = IntArray(b.width * b.height); b.getPixels(px, 0, b.width, 0, 0, b.width, b.height)
+        return px.all { it == 0 }
+    }
+
+    private fun write(s: Snapshot) {
+        val sess = synchronized(sessions) { sessions.getOrPut(s.id) { Session() } }
+        if (s.full) sess.tiles.clear()
+        sess.tiles.keys.retainAll(s.layers.map { it.id }.toSet())
+        for (l in s.layers) {
+            val m = sess.tiles.getOrPut(l.id) { HashMap() }
+            for (t in l.tiles) {
+                if (isEmpty(t.bitmap)) m.remove(t.key) else m[t.key] = encode(t.bitmap)
+                t.bitmap.recycle()
+            }
+        }
+        s.thumb?.let { sess.thumb = encode(it); it.recycle() }
+
+        val tmp = File(dir, s.id + ".tmp")
+        ZipOutputStream(BufferedOutputStream(FileOutputStream(tmp))).use { zip ->
+            zip.setLevel(1)    // tiles are PNG already
+            val m = JSONObject()
+                .put("format", 2).put("name", s.name).put("mode", s.mode)
+                .put("width", s.width).put("height", s.height)
+                .put("createdAt", s.createdAt).put("updatedAt", System.currentTimeMillis())
+                .put("dirty", s.dirty).put("activeIndex", s.activeIndex).put("tileSize", TileGrid.SIZE)
+            val arr = JSONArray()
+            for (l in s.layers) {
+                val keys = sess.tiles.getValue(l.id).keys.sorted()
+                val ta = JSONArray()
+                for (k in keys) ta.put(JSONObject().put("x", TileGrid.tx(k)).put("y", TileGrid.ty(k)))
+                arr.put(JSONObject().put("id", l.id).put("name", l.name)
+                    .put("visible", l.visible).put("opacity", l.opacity.toDouble()).put("tiles", ta))
+            }
+            m.put("layers", arr)
+            zip.putNextEntry(ZipEntry("manifest.json")); zip.write(m.toString().toByteArray()); zip.closeEntry()
+            for (l in s.layers) for ((k, bytes) in sess.tiles.getValue(l.id)) {
+                zip.putNextEntry(ZipEntry("layers/" + l.id + "/" + TileGrid.tx(k) + "_" + TileGrid.ty(k) + ".png"))
+                zip.write(bytes); zip.closeEntry()
+            }
+            sess.thumb?.let { zip.putNextEntry(ZipEntry("thumb.png")); zip.write(it); zip.closeEntry() }
+        }
+        if (!tmp.renameTo(file(s.id))) { file(s.id).delete(); tmp.renameTo(file(s.id)) }
     }
 
     fun list(): List<Info> = (dir.listFiles { f -> f.name.endsWith(".spaint") } ?: emptyArray()).mapNotNull { f ->
@@ -96,7 +139,9 @@ class ProjectStore(ctx: Context) {
         ZipFile(file(id)).use { z ->
             val m = JSONObject(z.getInputStream(z.getEntry("manifest.json")).bufferedReader().readText())
             val w = m.getInt("width"); val h = m.getInt("height")
+            val format = m.optInt("format", 1)
             val st = DrawingState(w, h)
+            val sess = Session()
             val opts = BitmapFactory.Options().apply { inMutable = true; inPreferredConfig = Bitmap.Config.ARGB_8888 }
             val layers = ArrayList<Layer>()
             val arr = m.getJSONArray("layers")
@@ -104,15 +149,34 @@ class ProjectStore(ctx: Context) {
                 val lj = arr.getJSONObject(i)
                 val l = Layer(lj.getInt("id"), lj.getString("name"), w, h)
                 l.visible = lj.getBoolean("visible"); l.opacity = lj.getDouble("opacity").toFloat()
-                BitmapFactory.decodeStream(z.getInputStream(z.getEntry(lj.getString("file"))), null, opts)?.let { l.adopt(it) }
+                if (format >= 2) {
+                    val ta = lj.getJSONArray("tiles")
+                    val bytesByKey = HashMap<Long, ByteArray>()
+                    for (j in 0 until ta.length()) {
+                        val t = ta.getJSONObject(j)
+                        val x = t.getInt("x"); val y = t.getInt("y")
+                        val bytes = z.getInputStream(z.getEntry("layers/" + l.id + "/" + x + "_" + y + ".png")).use { it.readBytes() }
+                        val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: throw java.io.IOException("bad tile")
+                        l.pasteTile(TileGrid.key(x, y), bmp)
+                        bytesByKey[TileGrid.key(x, y)] = bytes
+                    }
+                    l.changed.clear()
+                    sess.tiles[l.id] = bytesByKey
+                } else {
+                    BitmapFactory.decodeStream(z.getInputStream(z.getEntry(lj.getString("file"))), null, opts)?.let { l.adopt(it) }
+                }
                 layers += l
             }
             st.restore(layers, m.optInt("activeIndex", 0))
+            if (format >= 2) {
+                sess.thumb = z.getEntry("thumb.png")?.let { e -> z.getInputStream(e).use { it.readBytes() } }
+                synchronized(sessions) { sessions[id] = sess }
+            }   // format 1: no session, so the first save writes every tile in the new format
             Loaded(m.getString("name"), m.optString("mode", "STUDIO"), m.optLong("createdAt", 0L), st)
         }
     }.getOrNull()
 
-    fun delete(id: String) { io.submit { file(id).delete() }.get() }
+    fun delete(id: String) { release(id); io.submit { file(id).delete() }.get() }
 
     // ---- used by Drive sync ----
     class Meta(val id: String, val updatedAt: Long)
@@ -144,6 +208,7 @@ class ProjectStore(ctx: Context) {
             }
         }.isSuccess
         if (!ok) return@submit false
+        release(id)
         val target = file(id)
         if (backup && target.exists()) {
             val b = File(dir, "backups").apply { mkdirs() }

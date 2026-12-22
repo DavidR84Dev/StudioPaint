@@ -8,30 +8,73 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
+import android.graphics.Rect
 import app.studiopaint.input.StrokePoint
 
 enum class BrushKind(val label: String) { PENCIL("Pencil"), INK("Ink"), MARKER("Marker"), AIRBRUSH("Airbrush") }
 
-/** A finished or in-progress stroke. Kept so undo, resize and palm-cancel can replay its layer. */
+/** The stroke being drawn right now. Only the parameters and the last point are kept: undo uses tile diffs, not replay. */
 class Stroke(
     val layerId: Int, val color: Int, val baseSize: Float, val erase: Boolean,
-    val brush: BrushKind, val alpha: Float,
-) { val points = ArrayList<StrokePoint>() }
+    val brush: BrushKind, val alpha: Float, var last: StrokePoint,
+)
 
+/**
+ * One raster layer: a single bitmap in memory, tracked as a grid of 256 px tiles.
+ * [changed] lists the tiles modified since the last snapshot, so saving only handles what changed.
+ */
 class Layer(val id: Int, var name: String, w: Int, h: Int) {
     var visible = true
     var opacity = 1f
     var bitmap: Bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); private set
     var canvas = Canvas(bitmap); private set
-    fun resize(w: Int, h: Int) { bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); canvas = Canvas(bitmap) }
+    val changed = HashSet<Long>()
+    private val srcPaint = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC) }
+
+    /** Grow the layer keeping its pixels. */
+    fun resize(w: Int, h: Int) {
+        val nb = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = Canvas(nb); c.drawBitmap(bitmap, 0f, 0f, null)
+        bitmap = nb; canvas = c
+        markAllChanged()
+    }
     /** Use a decoded bitmap (must be mutable) as this layer's pixels. */
-    fun adopt(b: Bitmap) { bitmap = if (b.isMutable) b else b.copy(Bitmap.Config.ARGB_8888, true); canvas = Canvas(bitmap) }
+    fun adopt(b: Bitmap) { bitmap = if (b.isMutable) b else b.copy(Bitmap.Config.ARGB_8888, true); canvas = Canvas(bitmap); markAllChanged() }
+
+    fun allKeys(): List<Long> =
+        ArrayList<Long>().also { for (ty in 0 until TileGrid.count(bitmap.height)) for (tx in 0 until TileGrid.count(bitmap.width)) it += TileGrid.key(tx, ty) }
+    fun markAllChanged() { changed.clear(); changed.addAll(allKeys()) }
+
+    private fun rect(key: Long): Rect {
+        val l = TileGrid.tx(key) * TileGrid.SIZE; val t = TileGrid.ty(key) * TileGrid.SIZE
+        return Rect(l, t, minOf(l + TileGrid.SIZE, bitmap.width), minOf(t + TileGrid.SIZE, bitmap.height))
+    }
+    /** An independent copy of one tile's pixels. */
+    fun copyTile(key: Long): Bitmap {
+        val r = rect(key)
+        val out = Bitmap.createBitmap(r.width(), r.height(), Bitmap.Config.ARGB_8888)
+        Canvas(out).drawBitmap(bitmap, r, Rect(0, 0, r.width(), r.height()), null)
+        return out
+    }
+    /** Replace one tile's pixels exactly (transparent pixels included). */
+    fun pasteTile(key: Long, tile: Bitmap) {
+        val r = rect(key)
+        canvas.drawBitmap(tile, r.left.toFloat(), r.top.toFloat(), srcPaint)
+    }
+    /** Copies of the tiles to save (everything when [full]); clears the change list. */
+    fun takeTiles(full: Boolean): List<Pair<Long, Bitmap>> {
+        val keys = if (full) allKeys() else changed.toList()
+        changed.clear()
+        return keys.map { it to copyTile(it) }
+    }
 }
 
 /**
- * The document: a stack of raster layers (index 0 = bottom) plus one global stroke history.
- * Undo and redo are global and replay only the layer the stroke belonged to.
- * Layer add / delete / reorder are not undoable yet. M1 will replace replay with tile diffs.
+ * The document: a stack of raster layers (index 0 = bottom).
+ * Undo and redo are global. Each finished stroke stores the tiles it touched as they were before it
+ * (a tile diff); undo and redo swap those tiles back, so they cost the same however long the history is.
+ * History is capped at [HISTORY_BYTES]; the oldest strokes are forgotten first.
+ * Layer add / delete / reorder are not undoable yet.
  */
 class DrawingState(width: Int, height: Int) {
     var width: Int = width; private set
@@ -40,8 +83,14 @@ class DrawingState(width: Int, height: Int) {
     var activeIndex = 0
         private set
     private var nextId = 1
-    private val done = ArrayList<Stroke>()
-    private val redoStack = ArrayList<Stroke>()
+
+    private class Edit(val layerId: Int, val tiles: HashMap<Long, Bitmap> = HashMap()) {
+        val bytes: Long get() = tiles.values.sumOf { it.byteCount.toLong() }
+    }
+    private val done = ArrayList<Edit>()
+    private val redoStack = ArrayList<Edit>()
+    private var historyBytes = 0L
+    private var pending: Edit? = null
     var current: Stroke? = null
         private set
 
@@ -55,13 +104,15 @@ class DrawingState(width: Int, height: Int) {
     val canUndo get() = done.isNotEmpty()
     val canRedo get() = redoStack.isNotEmpty()
 
+    private fun dropHistory() { done.clear(); redoStack.clear(); historyBytes = 0L }
+
     /** Replace the layers with loaded ones (project open). History starts empty. */
     fun restore(loaded: List<Layer>, active: Int) {
         if (loaded.isEmpty()) return
         layers.clear(); layers.addAll(loaded)
         nextId = loaded.maxOf { it.id } + 1
         activeIndex = active.coerceIn(0, layers.size - 1)
-        done.clear(); redoStack.clear(); current = null
+        dropHistory(); current = null; pending = null
     }
 
     // ---- layers ----
@@ -74,7 +125,8 @@ class DrawingState(width: Int, height: Int) {
         if (layers.size <= 1) return false
         val id = active.id
         layers.removeAt(activeIndex)
-        done.removeAll { it.layerId == id }; redoStack.removeAll { it.layerId == id }
+        done.removeAll { if (it.layerId == id) { historyBytes -= it.bytes; true } else false }
+        redoStack.removeAll { if (it.layerId == id) { historyBytes -= it.bytes; true } else false }
         activeIndex = activeIndex.coerceAtMost(layers.size - 1)
         return true
     }
@@ -84,45 +136,81 @@ class DrawingState(width: Int, height: Int) {
         val l = layers.removeAt(activeIndex); layers.add(to, l); activeIndex = to
     }
 
-    /** The view got bigger (rotation, insets): grow every layer so the whole view can be drawn on. */
+    /** The view got bigger (rotation, insets): grow every layer so the whole view can be drawn on. Clears undo history. */
     fun ensureSize(w: Int, h: Int) {
         if (w <= width && h <= height) return
         width = maxOf(w, width); height = maxOf(h, height)
-        layers.forEach { it.resize(width, height); replay(it) }
+        layers.forEach { it.resize(width, height) }
+        dropHistory()
+        if (current != null) pending = Edit(current!!.layerId)
     }
 
     // ---- drawing ----
     fun begin(color: Int, size: Float, erase: Boolean, brush: BrushKind, alpha: Float, p: StrokePoint) {
-        current = Stroke(active.id, color, size, erase, brush, alpha).also { it.points += p }
-        redoStack.clear()
+        current = Stroke(active.id, color, size, erase, brush, alpha, p)
+        pending = Edit(active.id)
+        redoStack.forEach { historyBytes -= it.bytes }; redoStack.clear()
     }
 
     fun extend(p: StrokePoint) {
         val s = current ?: return
-        val prev = s.points.last()
-        s.points += p
+        val prev = s.last
+        s.last = p
         drawSegment(s, prev, p)
     }
 
-    fun commit() { current?.let { done += it }; current = null }
-
-    /** Palm rejection or a gesture cancelled the stroke: remove it and redraw its layer. */
-    fun cancelCurrent() {
-        val s = current ?: return
-        current = null
-        layers.firstOrNull { it.id == s.layerId }?.let { replay(it) }
+    fun commit() {
+        val e = pending
+        if (e != null && e.tiles.isNotEmpty()) {
+            done += e; historyBytes += e.bytes
+            while (historyBytes > HISTORY_BYTES && done.size > 1) historyBytes -= done.removeAt(0).bytes
+        }
+        pending = null; current = null
     }
 
-    fun undo() { if (done.isNotEmpty()) { val s = done.removeAt(done.lastIndex); redoStack += s; replayOf(s) } }
-    fun redo() { if (redoStack.isNotEmpty()) { val s = redoStack.removeAt(redoStack.lastIndex); done += s; replayOf(s) } }
-    fun clearAll() { done.clear(); redoStack.clear(); current = null; layers.forEach { it.bitmap.eraseColor(0) } }
+    /** Palm rejection or a gesture cancelled the stroke: put its tiles back as they were. */
+    fun cancelCurrent() {
+        pending?.let { swap(it) }
+        pending = null; current = null
+    }
 
-    private fun replayOf(s: Stroke) { layers.firstOrNull { it.id == s.layerId }?.let { replay(it) } }
+    fun undo() { if (done.isNotEmpty()) { val e = done.removeAt(done.lastIndex); swap(e); redoStack += e } }
+    fun redo() { if (redoStack.isNotEmpty()) { val e = redoStack.removeAt(redoStack.lastIndex); swap(e); done += e } }
+    fun clearAll() {
+        dropHistory(); current = null; pending = null
+        layers.forEach { it.bitmap.eraseColor(0); it.markAllChanged() }
+    }
 
-    private fun replay(l: Layer) {
-        l.bitmap.eraseColor(0)
-        for (s in done) if (s.layerId == l.id) for (i in 1 until s.points.size) drawSegment(s, s.points[i - 1], s.points[i])
-        current?.let { s -> if (s.layerId == l.id) for (i in 1 until s.points.size) drawSegment(s, s.points[i - 1], s.points[i]) }
+    /** Exchange the stored tiles with the layer's current ones: the same step serves undo and redo. */
+    private fun swap(e: Edit) {
+        val l = layers.firstOrNull { it.id == e.layerId } ?: return
+        for (k in e.tiles.keys.toList()) {
+            val now = l.copyTile(k)
+            l.pasteTile(k, e.tiles.getValue(k))
+            e.tiles[k] = now
+            l.changed += k
+        }
+    }
+
+    /** Remember the tiles a segment is about to touch (first touch only), and mark them for saving. */
+    private fun touch(l: Layer, a: StrokePoint, b: StrokePoint, pad: Float) {
+        val r = TileGrid.range(minOf(a.x, b.x) - pad, minOf(a.y, b.y) - pad, maxOf(a.x, b.x) + pad, maxOf(a.y, b.y) + pad,
+            l.bitmap.width, l.bitmap.height) ?: return
+        val edit = pending
+        for (ty in r[1]..r[3]) for (tx in r[0]..r[2]) {
+            val k = TileGrid.key(tx, ty)
+            if (edit != null && !edit.tiles.containsKey(k)) edit.tiles[k] = l.copyTile(k)
+            l.changed += k
+        }
+    }
+
+    /** A small preview of the visible layers on white, for the gallery. */
+    fun thumbnail(maxDim: Int): Bitmap {
+        val scale = maxDim.toFloat() / maxOf(width, height)
+        val out = Bitmap.createBitmap(maxOf(1, (width * scale).toInt()), maxOf(1, (height * scale).toInt()), Bitmap.Config.ARGB_8888)
+        val c = Canvas(out); c.drawColor(Color.WHITE); c.scale(scale, scale)
+        composite(c)
+        return out
     }
 
     // ---- output ----
@@ -141,7 +229,8 @@ class DrawingState(width: Int, height: Int) {
     }
 
     private fun drawSegment(s: Stroke, a: StrokePoint, b: StrokePoint) {
-        val target = layers.firstOrNull { it.id == s.layerId }?.canvas ?: return
+        val layer = layers.firstOrNull { it.id == s.layerId } ?: return
+        val target = layer.canvas
         val pr = (a.pressure + b.pressure) / 2f
         val width: Float
         var alpha = s.alpha
@@ -162,6 +251,9 @@ class DrawingState(width: Int, height: Int) {
         paint.color = s.color
         paint.alpha = (alpha.coerceIn(0f, 1f) * 255f).toInt()
         paint.strokeWidth = maxOf(1f, width)
+        touch(layer, a, b, width * 1.5f + (if (paint.maskFilter != null) width * 1.5f else 0f) + 2f)
         target.drawLine(a.x, a.y, b.x, b.y, paint)
     }
+
+    companion object { const val HISTORY_BYTES = 96L * 1024 * 1024 }
 }
