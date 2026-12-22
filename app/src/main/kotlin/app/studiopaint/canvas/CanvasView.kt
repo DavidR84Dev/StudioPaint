@@ -19,6 +19,9 @@ class CanvasView(context: Context) : View(context) {
     var onChanged: (() -> Unit)? = null
     var brushColor: Int = Color.BLACK
     var brushSize: Float = 14f
+    var brushKind: BrushKind = BrushKind.INK
+    var brushAlpha: Float = 1f
+    var eraserMode: Boolean = false
     var stabilization: Float = 0.5f
     var pressureMax: Float = 1f
 
@@ -27,7 +30,9 @@ class CanvasView(context: Context) : View(context) {
     private var activePointerId = -1
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-        if (state == null && w > 0 && h > 0) state = DrawingState(w, h)
+        if (w <= 0 || h <= 0) return
+        val s = state
+        if (s == null) state = DrawingState(w, h) else s.ensureSize(w, h)
     }
 
     override fun onDraw(c: Canvas) {
@@ -72,7 +77,7 @@ class CanvasView(context: Context) : View(context) {
                 activePointerId = e.getPointerId(idx)
                 stabilizer = Stabilizer(stabilization)
                 val p = stabilizer!!.next(point(e, idx, -1))
-                st.begin(brushColor, brushSize, tool == Tool.ERASER, p)
+                st.begin(brushColor, brushSize, eraserMode || tool == Tool.ERASER, brushKind, brushAlpha, p)
                 parent?.requestDisallowInterceptTouchEvent(true)
             }
             Phase.MOVE -> if (activePointerId != -1) {

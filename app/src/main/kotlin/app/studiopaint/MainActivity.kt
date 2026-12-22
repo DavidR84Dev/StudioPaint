@@ -10,6 +10,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.verticalScroll
@@ -28,6 +29,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import app.studiopaint.canvas.BrushKind
 import app.studiopaint.canvas.CanvasView
 import app.studiopaint.ui.theme.*
 import java.io.File
@@ -120,7 +122,11 @@ private fun ModeCard(title: String, text: String, modifier: Modifier, onClick: (
     }
 }
 
-private val palette = listOf(0xFF000000, 0xFFD32F2F, 0xFFF57C00, 0xFFFBC02D, 0xFF388E3C, 0xFF1976D2, 0xFF7B1FA2, 0xFF795548)
+private val palette = listOf(
+    0xFF000000, 0xFF616161, 0xFFFFFFFF, 0xFF795548,
+    0xFFD32F2F, 0xFFF57C00, 0xFFFBC02D, 0xFF388E3C,
+    0xFF00ACC1, 0xFF1976D2, 0xFF7B1FA2, 0xFFE91E63,
+).map { it.toInt() }
 
 @Composable
 fun DrawingScreen(mode: Mode, onExit: () -> Unit) {
@@ -129,19 +135,26 @@ fun DrawingScreen(mode: Mode, onExit: () -> Unit) {
     val ctx = LocalContext.current
     val kids = mode == Mode.KIDS
     var version by remember { mutableIntStateOf(0) }             // bumps after every stroke / undo
-    var color by remember { mutableLongStateOf(palette[0]) }
+    var color by remember { mutableIntStateOf(palette[0]) }
     var size by remember { mutableFloatStateOf(if (kids) 28f else 14f) }
+    var opacity by remember { mutableFloatStateOf(1f) }
+    var brush by remember { mutableStateOf(BrushKind.INK) }
     var eraser by remember { mutableStateOf(false) }
+    var showPicker by remember { mutableStateOf(false) }
+    var confirmClear by remember { mutableStateOf(false) }
     val view = remember { CanvasView(ctx) }
     view.onChanged = { version++ }
-    view.brushColor = if (eraser) AColor.BLACK else color.toInt()
+    view.brushColor = color
     view.brushSize = size
+    view.brushAlpha = opacity
+    view.brushKind = brush
+    view.eraserMode = eraser
     view.stabilization = if (kids) 0.2f else 0.5f
 
     Row(Modifier.fillMaxSize().background(c.canvasSurround).systemBarsPadding()) {
-        // tool column (S04 / S05)
+        // action column
         Column(
-            Modifier.width(d.toolbarWidth).fillMaxHeight().background(c.surface).padding(8.dp),
+            Modifier.width(d.toolbarWidth + 8.dp).fillMaxHeight().background(c.surface).padding(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             key(version) {
@@ -149,29 +162,88 @@ fun DrawingScreen(mode: Mode, onExit: () -> Unit) {
                 ToolButton("Undo", st?.canUndo == true, d.minTarget) { st?.undo(); view.invalidate(); version++ }
                 ToolButton("Redo", st?.canRedo == true, d.minTarget) { st?.redo(); view.invalidate(); version++ }
             }
-            ToolButton(if (eraser) "Pen" else "Erase", true, d.minTarget) { eraser = !eraser }
-            ToolButton("Size+", true, d.minTarget) { size = (size + 4f).coerceAtMost(80f) }
-            ToolButton("Size-", true, d.minTarget) { size = (size - 4f).coerceAtLeast(2f) }
+            ToolButton("Clear", true, d.minTarget) { confirmClear = true }
             ToolButton("Save", true, d.minTarget) { savePng(ctx, view) }
             ToolButton("Back", true, d.minTarget) { onExit() }
         }
         Box(Modifier.weight(1f).fillMaxHeight().padding(8.dp)) {
             AndroidView(factory = { view }, modifier = Modifier.fillMaxSize().semantics { contentDescription = "Drawing canvas" })
         }
-        // colours
+        // brush and colour panel
         Column(
-            Modifier.width(if (kids) 96.dp else 64.dp).fillMaxHeight().background(c.surface).padding(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally,
+            Modifier.width(if (kids) 208.dp else 240.dp).fillMaxHeight().background(c.surface)
+                .verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            palette.take(if (kids) 6 else palette.size).forEach { col ->
-                Box(
-                    Modifier.size(d.minTarget).background(Color(col), CircleShape)
-                        .clickable { color = col; eraser = false }
-                        .semantics { contentDescription = "Colour ${palette.indexOf(col) + 1}" }
-                )
+            Text("Brush", color = c.text, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+            val kinds = if (kids) listOf(BrushKind.PENCIL, BrushKind.MARKER, BrushKind.AIRBRUSH) else BrushKind.values().toList()
+            kinds.forEach { k -> ChoiceButton(k.label, !eraser && brush == k, d.minTarget) { brush = k; eraser = false } }
+            ChoiceButton("Eraser", eraser, d.minTarget) { eraser = true }
+            Text("Size: " + size.toInt(), color = c.text)
+            androidx.compose.material3.Slider(value = size, onValueChange = { size = it }, valueRange = 2f..80f)
+            if (!kids) {
+                Text("Opacity: " + (opacity * 100).toInt() + "%", color = c.text)
+                androidx.compose.material3.Slider(value = opacity, onValueChange = { opacity = it }, valueRange = 0.1f..1f)
+            }
+            Text("Colour", color = c.text, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+            palette.take(if (kids) 8 else palette.size).chunked(4).forEach { rowColors ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    rowColors.forEach { col ->
+                        Box(
+                            Modifier.size(if (kids) 40.dp else 44.dp).background(Color(col), CircleShape)
+                                .then(if (col == color && !eraser) Modifier.border(3.dp, c.focus, CircleShape)
+                                      else Modifier.border(1.dp, c.border, CircleShape))
+                                .clickable { color = col; eraser = false }
+                                .semantics { contentDescription = "Colour " + (palette.indexOf(col) + 1) }
+                        )
+                    }
+                }
+            }
+            OutlinedButton(onClick = { showPicker = true }, modifier = Modifier.heightIn(min = d.minTarget).fillMaxWidth()) {
+                Box(Modifier.size(20.dp).background(Color(color), CircleShape).border(1.dp, c.border, CircleShape))
+                Spacer(Modifier.width(8.dp)); Text("More colours")
             }
         }
     }
+
+    if (showPicker) ColorPickerDialog(color, { color = it; eraser = false }) { showPicker = false }
+    if (confirmClear) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { confirmClear = false },
+        title = { Text("Clear the drawing?") },
+        text = { Text("This removes every stroke. You can not undo it.") },
+        confirmButton = { Button(onClick = { view.state?.clearAll(); view.invalidate(); version++; confirmClear = false }) { Text("Clear") } },
+        dismissButton = { OutlinedButton(onClick = { confirmClear = false }) { Text("Cancel") } },
+    )
+}
+
+@Composable
+fun ColorPickerDialog(initial: Int, onPick: (Int) -> Unit, onClose: () -> Unit) {
+    val hsv = remember { FloatArray(3).also { AColor.colorToHSV(initial, it) } }
+    var h by remember { mutableFloatStateOf(hsv[0]) }
+    var s by remember { mutableFloatStateOf(hsv[1]) }
+    var v by remember { mutableFloatStateOf(hsv[2]) }
+    val current = AColor.HSVToColor(floatArrayOf(h, s, v))
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text("Choose a colour") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Box(Modifier.fillMaxWidth().height(56.dp).background(Color(current), RoundedCornerShape(12.dp)))
+                Text("#" + Integer.toHexString(current and 0xFFFFFF).padStart(6, '0').uppercase())
+                Text("Hue"); androidx.compose.material3.Slider(value = h, onValueChange = { h = it; onPick(AColor.HSVToColor(floatArrayOf(h, s, v))) }, valueRange = 0f..360f)
+                Text("Saturation"); androidx.compose.material3.Slider(value = s, onValueChange = { s = it; onPick(AColor.HSVToColor(floatArrayOf(h, s, v))) }, valueRange = 0f..1f)
+                Text("Brightness"); androidx.compose.material3.Slider(value = v, onValueChange = { v = it; onPick(AColor.HSVToColor(floatArrayOf(h, s, v))) }, valueRange = 0f..1f)
+            }
+        },
+        confirmButton = { Button(onClick = onClose) { Text("Done") } },
+    )
+}
+
+@Composable
+private fun ChoiceButton(label: String, selected: Boolean, minSize: androidx.compose.ui.unit.Dp, onClick: () -> Unit) {
+    val m = Modifier.heightIn(min = minSize).fillMaxWidth()
+    if (selected) Button(onClick, modifier = m) { Text(label, maxLines = 1) }
+    else OutlinedButton(onClick, modifier = m) { Text(label, maxLines = 1) }
 }
 
 @Composable
