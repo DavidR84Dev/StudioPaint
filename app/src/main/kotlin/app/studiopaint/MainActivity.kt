@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import app.studiopaint.canvas.BrushKind
 import app.studiopaint.canvas.CanvasView
+import app.studiopaint.canvas.DrawingState
 import app.studiopaint.ui.theme.*
 import java.io.File
 import java.text.SimpleDateFormat
@@ -162,6 +163,7 @@ fun DrawingScreen(mode: Mode, onExit: () -> Unit) {
                 ToolButton("Undo", st?.canUndo == true, d.minTarget) { st?.undo(); view.invalidate(); version++ }
                 ToolButton("Redo", st?.canRedo == true, d.minTarget) { st?.redo(); view.invalidate(); version++ }
             }
+            ToolButton("Fit", true, d.minTarget) { view.resetView() }
             ToolButton("Clear", true, d.minTarget) { confirmClear = true }
             ToolButton("Save", true, d.minTarget) { savePng(ctx, view) }
             ToolButton("Back", true, d.minTarget) { onExit() }
@@ -203,6 +205,7 @@ fun DrawingScreen(mode: Mode, onExit: () -> Unit) {
                 Box(Modifier.size(20.dp).background(Color(color), CircleShape).border(1.dp, c.border, CircleShape))
                 Spacer(Modifier.width(8.dp)); Text("More colours")
             }
+            if (!kids) key(version) { view.state?.let { LayersPanel(it, d.minTarget, view) { version++ } } }
         }
     }
 
@@ -210,10 +213,38 @@ fun DrawingScreen(mode: Mode, onExit: () -> Unit) {
     if (confirmClear) androidx.compose.material3.AlertDialog(
         onDismissRequest = { confirmClear = false },
         title = { Text("Clear the drawing?") },
-        text = { Text("This removes every stroke. You can not undo it.") },
+        text = { Text("This removes every stroke on every layer. You can not undo it.") },
         confirmButton = { Button(onClick = { view.state?.clearAll(); view.invalidate(); version++; confirmClear = false }) { Text("Clear") } },
         dismissButton = { OutlinedButton(onClick = { confirmClear = false }) { Text("Cancel") } },
     )
+}
+
+@Composable
+fun LayersPanel(st: DrawingState, minSize: androidx.compose.ui.unit.Dp, view: CanvasView, changed: () -> Unit) {
+    val c = LocalSpColors.current
+    Text("Layers", color = c.text, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        OutlinedButton({ st.addLayer(); view.invalidate(); changed() }, Modifier.weight(1f).heightIn(min = minSize),
+            contentPadding = PaddingValues(2.dp)) { Text("Add", maxLines = 1) }
+        OutlinedButton({ st.deleteActive(); view.invalidate(); changed() }, Modifier.weight(1f).heightIn(min = minSize),
+            enabled = st.layers.size > 1, contentPadding = PaddingValues(2.dp)) { Text("Delete", maxLines = 1) }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        OutlinedButton({ st.moveActive(true); view.invalidate(); changed() }, Modifier.weight(1f).heightIn(min = minSize),
+            enabled = st.activeIndex < st.layers.size - 1, contentPadding = PaddingValues(2.dp)) { Text("Up", maxLines = 1) }
+        OutlinedButton({ st.moveActive(false); view.invalidate(); changed() }, Modifier.weight(1f).heightIn(min = minSize),
+            enabled = st.activeIndex > 0, contentPadding = PaddingValues(2.dp)) { Text("Down", maxLines = 1) }
+    }
+    for (i in st.layers.indices.reversed()) {
+        val l = st.layers[i]
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.material3.Checkbox(checked = l.visible, onCheckedChange = { l.visible = it; view.invalidate(); changed() })
+            ChoiceButton(l.name, i == st.activeIndex, minSize) { st.select(i); changed() }
+        }
+    }
+    var op by remember(st.activeIndex, st.layers.size) { mutableFloatStateOf(st.active.opacity) }
+    Text("Layer opacity: " + (op * 100).toInt() + "%", color = c.text)
+    androidx.compose.material3.Slider(value = op, onValueChange = { op = it; st.active.opacity = it; view.invalidate() }, valueRange = 0f..1f)
 }
 
 @Composable
@@ -254,8 +285,7 @@ private fun ToolButton(label: String, enabled: Boolean, minSize: androidx.compos
 
 private fun savePng(ctx: android.content.Context, view: CanvasView) {
     val st = view.state ?: return
-    val out = Bitmap.createBitmap(st.width, st.height, Bitmap.Config.ARGB_8888)
-    AndroidCanvas(out).apply { drawColor(AColor.WHITE); drawBitmap(st.bitmap, 0f, 0f, null) }
+    val out = st.flatten()
     val dir = File(ctx.getExternalFilesDir(null) ?: ctx.filesDir, "exports").apply { mkdirs() }
     val f = File(dir, "drawing-" + SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date()) + ".png")
     f.outputStream().use { out.compress(Bitmap.CompressFormat.PNG, 100, it) }

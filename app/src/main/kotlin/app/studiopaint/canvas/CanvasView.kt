@@ -26,19 +26,40 @@ class CanvasView(context: Context) : View(context) {
     var pressureMax: Float = 1f
 
     private val palm = PalmFilter()
+    private val matrix = android.graphics.Matrix()      // document -> view
+    private val inverse = android.graphics.Matrix()     // view -> document
+    private val tmp = FloatArray(2)
+    private var navigating = false
+    private var navIds = intArrayOf(-1, -1)
+    private var navValid = false
+    private var pcx = 0f; private var pcy = 0f; private var pdist = 1f; private var pang = 0f
+    private val surround = Color.rgb(0x10, 0x12, 0x15)
+    private val paper = android.graphics.Paint().apply { color = Color.WHITE }
+    private val shadow = android.graphics.Paint().apply { color = Color.argb(60, 0, 0, 0) }
     private var stabilizer: Stabilizer? = null
     private var activePointerId = -1
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         if (w <= 0 || h <= 0) return
         val s = state
-        if (s == null) state = DrawingState(w, h) else s.ensureSize(w, h)
+        if (s == null) { state = DrawingState(w, h); onChanged?.invoke() } else s.ensureSize(w, h)
     }
 
     override fun onDraw(c: Canvas) {
-        c.drawColor(Color.WHITE)
-        state?.let { c.drawBitmap(it.bitmap, 0f, 0f, null) }
+        c.drawColor(surround)
+        val st = state ?: return
+        c.save()
+        c.concat(matrix)
+        c.drawRect(6f, 6f, st.width + 6f, st.height + 6f, shadow)
+        c.drawRect(0f, 0f, st.width.toFloat(), st.height.toFloat(), paper)
+        st.composite(c)
+        c.restore()
     }
+
+    /** Back to 100 percent, no rotation, document at the top-left corner. */
+    fun resetView() { matrix.reset(); matrix.invert(inverse); invalidate() }
+
+    private fun updateInverse() { matrix.invert(inverse) }
 
     override fun onHoverEvent(e: MotionEvent): Boolean {
         val phase = when (e.actionMasked) {
@@ -53,6 +74,7 @@ class CanvasView(context: Context) : View(context) {
 
     override fun onTouchEvent(e: MotionEvent): Boolean {
         val st = state ?: return false
+        if (handleNavigation(e, st)) return true
         val idx = e.actionIndex
         val tool = toolOf(e, idx)
         val phase = when (e.actionMasked) {
@@ -108,11 +130,58 @@ class CanvasView(context: Context) : View(context) {
         else -> Tool.OTHER
     }
 
-    /** h = history index, or -1 for the current sample. */
-    private fun point(e: MotionEvent, i: Int, h: Int): StrokePoint =
-        if (h < 0) StrokePoint(e.getX(i), e.getY(i), Pressure.normalize(e.getPressure(i), pressureMax),
+    /** h = history index, or -1 for the current sample. Coordinates are mapped into document space. */
+    private fun point(e: MotionEvent, i: Int, h: Int): StrokePoint {
+        val x = if (h < 0) e.getX(i) else e.getHistoricalX(i, h)
+        val y = if (h < 0) e.getY(i) else e.getHistoricalY(i, h)
+        tmp[0] = x; tmp[1] = y
+        inverse.mapPoints(tmp)
+        return if (h < 0) StrokePoint(tmp[0], tmp[1], Pressure.normalize(e.getPressure(i), pressureMax),
             e.getAxisValue(MotionEvent.AXIS_TILT, i), e.eventTime)
-        else StrokePoint(e.getHistoricalX(i, h), e.getHistoricalY(i, h),
-            Pressure.normalize(e.getHistoricalPressure(i, h), pressureMax),
+        else StrokePoint(tmp[0], tmp[1], Pressure.normalize(e.getHistoricalPressure(i, h), pressureMax),
             e.getHistoricalAxisValue(MotionEvent.AXIS_TILT, i, h), e.getHistoricalEventTime(h))
+    }
+
+    /**
+     * Two fingers pan, zoom and rotate the document, but only when no pen is near.
+     * A finger stroke that was already started is cancelled when the second finger lands.
+     */
+    private fun handleNavigation(e: MotionEvent, st: DrawingState): Boolean {
+        val fingers = e.pointerCount >= 2 && e.getToolType(0) == MotionEvent.TOOL_TYPE_FINGER &&
+            e.getToolType(1) == MotionEvent.TOOL_TYPE_FINGER
+        if (!navigating && fingers && palm.fingerMayNavigate(e.eventTime)) {
+            st.cancelCurrent(); stabilizer = null; activePointerId = -1
+            navigating = true; navValid = false; invalidate(); onChanged?.invoke()
+        }
+        if (!navigating) return false
+        when (e.actionMasked) {
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { navigating = false; navValid = false; return true }
+            MotionEvent.ACTION_POINTER_UP -> { navValid = false; return true }
+        }
+        if (e.pointerCount < 2) return true
+        val x0 = e.getX(0); val y0 = e.getY(0); val x1 = e.getX(1); val y1 = e.getY(1)
+        val cx = (x0 + x1) / 2f; val cy = (y0 + y1) / 2f
+        val dx = x1 - x0; val dy = y1 - y0
+        val dist = Math.hypot(dx.toDouble(), dy.toDouble()).toFloat().coerceAtLeast(1f)
+        val ang = Math.toDegrees(Math.atan2(dy.toDouble(), dx.toDouble())).toFloat()
+        val ids = intArrayOf(e.getPointerId(0), e.getPointerId(1))
+        if (!navValid || ids[0] != navIds[0] || ids[1] != navIds[1]) {
+            navIds = ids; navValid = true
+        } else {
+            val scale = dist / pdist
+            val current = scaleOf(matrix)
+            val limited = if (current * scale < 0.2f) 0.2f / current else if (current * scale > 8f) 8f / current else scale
+            matrix.postTranslate(cx - pcx, cy - pcy)
+            matrix.postScale(limited, limited, cx, cy)
+            matrix.postRotate(ang - pang, cx, cy)
+            updateInverse(); invalidate()
+        }
+        pcx = cx; pcy = cy; pdist = dist; pang = ang
+        return true
+    }
+
+    private fun scaleOf(m: android.graphics.Matrix): Float {
+        val v = FloatArray(9); m.getValues(v)
+        return Math.hypot(v[android.graphics.Matrix.MSCALE_X].toDouble(), v[android.graphics.Matrix.MSKEW_Y].toDouble()).toFloat()
+    }
 }

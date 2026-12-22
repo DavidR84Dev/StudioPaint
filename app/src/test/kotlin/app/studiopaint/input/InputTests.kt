@@ -32,6 +32,9 @@ class PalmFilterTest {
         assertTrue(f.accept(s(Tool.ERASER, Phase.DOWN, 0)))
         assertFalse(f.accept(s(Tool.FINGER, Phase.DOWN, 5)))
     }
+    @Test fun fingersMayNavigateWhenNoPenWasEverSeen() {
+        assertTrue(PalmFilter().fingerMayNavigate(1_000_000L))
+    }
     @Test fun navigationBlockedNearPen() {
         val f = PalmFilter(400)
         f.accept(s(Tool.STYLUS, Phase.HOVER_ENTER, 0))

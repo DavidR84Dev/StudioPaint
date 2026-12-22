@@ -43,7 +43,7 @@ class PalmFilter(private val graceMs: Long = 400L) {
 
     /** Fingers may pan and zoom even when a pen exists, but only when the pen is not near. */
     fun fingerMayNavigate(nowMs: Long): Boolean =
-        !penDown && !penHover && (nowMs - penLastSeenMs >= graceMs)
+        !penDown && !penHover && (!penEverSeen || nowMs - penLastSeenMs >= graceMs)
 
     fun reset() { penDown = false; penHover = false; penLastSeenMs = Long.MIN_VALUE; penEverSeen = false }
 }
