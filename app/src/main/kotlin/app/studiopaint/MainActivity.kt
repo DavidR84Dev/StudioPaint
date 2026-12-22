@@ -12,6 +12,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -35,9 +37,16 @@ import java.util.Locale
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        installCrashLogger()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val previousCrash = File(filesDir, CRASH_FILE).takeIf { it.exists() }?.readText()
         setContent {
+            var crash by remember { mutableStateOf(previousCrash) }
+            if (crash != null) {
+                CrashReport(crash!!) { File(filesDir, CRASH_FILE).delete(); crash = null }
+                return@setContent
+            }
             var mode by remember { mutableStateOf<Mode?>(null) }       // S01 until chosen
             StudioPaintTheme(mode ?: Mode.STUDIO) {
                 val m = mode
@@ -45,6 +54,47 @@ class MainActivity : ComponentActivity() {
                 else DrawingScreen(m) { mode = null }
             }
         }
+    }
+}
+
+private const val CRASH_FILE = "last-crash.txt"
+
+private fun MainActivity.installCrashLogger() {
+    val old = Thread.getDefaultUncaughtExceptionHandler()
+    Thread.setDefaultUncaughtExceptionHandler { th, ex ->
+        try {
+            File(filesDir, CRASH_FILE).writeText(
+                "StudioPaint " + BuildConfigInfo.version(this) + " / Android " + android.os.Build.VERSION.SDK_INT +
+                " / " + android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL + "\n" +
+                "thread: " + th.name + "\n" + android.util.Log.getStackTraceString(ex))
+        } catch (_: Throwable) {}
+        old?.uncaughtException(th, ex)
+    }
+}
+
+private object BuildConfigInfo {
+    fun version(ctx: android.content.Context): String =
+        try { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName ?: "?" } catch (_: Throwable) { "?" }
+}
+
+@Composable
+fun CrashReport(text: String, onDismiss: () -> Unit) {
+    val ctx = LocalContext.current
+    Column(Modifier.fillMaxSize().background(Color(0xFF1B1D21)).systemBarsPadding().padding(16.dp)) {
+        Text("The app closed unexpectedly last time. Copy this report and send it to the developer.",
+            color = Color.White)
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Button(onClick = {
+                val cm = ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("crash", text))
+                Toast.makeText(ctx, "Copied", Toast.LENGTH_SHORT).show()
+            }) { Text("Copy report") }
+            OutlinedButton(onClick = onDismiss) { Text("Continue") }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(text, color = Color(0xFFECEEF2), fontSize = 11.sp,
+            modifier = Modifier.weight(1f).verticalScroll(androidx.compose.foundation.rememberScrollState()))
     }
 }
 
