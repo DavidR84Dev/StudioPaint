@@ -90,4 +90,13 @@
     <string name="err_cancelled">Sign-in was cancelled.</string>
     <string name="err_network">No connection to Google Drive.</string>
     <string name="err_other">Unexpected error: %1$s</string>
+    <string name="gate_title">For adults only</string>
+    <string name="gate_body">To continue, solve: %1$d × %2$d = ?</string>
+    <string name="gate_answer">Answer</string>
+    <string name="gate_wrong">That is not right. Try again.</string>
+    <string name="spacing_fmt">Spacing: %1$d%%</string>
+    <string name="diag_title">Diagnostics</string>
+    <string name="latency_fmt">Pen latency (input to draw): median %1$d ms, 95th percentile %2$d ms, %3$d samples</string>
+    <string name="latency_none">Draw with the pen, then open Settings again to see the pen latency.</string>
+    <string name="latency_reset">Reset latency stats</string>
 </resources>

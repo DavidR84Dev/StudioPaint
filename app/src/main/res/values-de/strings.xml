@@ -88,4 +88,13 @@
     <string name="err_cancelled">Die Anmeldung wurde abgebrochen.</string>
     <string name="err_network">Keine Verbindung zu Google Drive.</string>
     <string name="err_other">Unerwarteter Fehler: %1$s</string>
+    <string name="gate_title">Nur für Erwachsene</string>
+    <string name="gate_body">Löse zum Fortfahren: %1$d × %2$d = ?</string>
+    <string name="gate_answer">Antwort</string>
+    <string name="gate_wrong">Das stimmt nicht. Versuche es noch einmal.</string>
+    <string name="spacing_fmt">Abstand: %1$d %%</string>
+    <string name="diag_title">Diagnose</string>
+    <string name="latency_fmt">Stiftlatenz (Eingabe bis Zeichnung): Median %1$d ms, 95. Perzentil %2$d ms, %3$d Messwerte</string>
+    <string name="latency_none">Zeichne mit dem Stift und öffne die Einstellungen erneut, um die Latenz zu sehen.</string>
+    <string name="latency_reset">Statistik zurücksetzen</string>
 </resources>

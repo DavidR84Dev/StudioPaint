@@ -88,4 +88,13 @@
     <string name="err_cancelled">La connexion a été annulée.</string>
     <string name="err_network">Pas de connexion à Google Drive.</string>
     <string name="err_other">Erreur inattendue : %1$s</string>
+    <string name="gate_title">Réservé aux adultes</string>
+    <string name="gate_body">Pour continuer, résolvez : %1$d × %2$d = ?</string>
+    <string name="gate_answer">Réponse</string>
+    <string name="gate_wrong">Ce n’est pas correct. Réessayez.</string>
+    <string name="spacing_fmt">Espacement : %1$d %%</string>
+    <string name="diag_title">Diagnostic</string>
+    <string name="latency_fmt">Latence du stylet (de l’entrée au tracé) : médiane %1$d ms, p95 %2$d ms, %3$d échantillons</string>
+    <string name="latency_none">Dessinez avec le stylet, puis rouvrez les Paramètres pour voir la latence.</string>
+    <string name="latency_reset">Réinitialiser les statistiques</string>
 </resources>

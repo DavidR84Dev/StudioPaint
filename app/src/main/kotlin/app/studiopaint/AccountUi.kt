@@ -13,6 +13,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -97,6 +98,7 @@ fun LanguageDialog(onPick: (String?) -> Unit, onClose: () -> Unit) {
 fun SettingsDialog(account: AccountController, onLanguage: (String?) -> Unit, onClose: () -> Unit) {
     val c = LocalSpColors.current
     val d = LocalSpDims.current
+    var tick by remember { mutableIntStateOf(0) }
     var showLang by remember { mutableStateOf(false) }
     val u = account.user
     val google = u?.provider == "google"
@@ -129,6 +131,16 @@ fun SettingsDialog(account: AccountController, onLanguage: (String?) -> Unit, on
                 OutlinedButton(onClick = { showLang = true }, modifier = Modifier.fillMaxWidth().heightIn(min = d.minTarget)) {
                     val tag = LocaleHelper.saved(androidx.compose.ui.platform.LocalContext.current)
                     Text(LocaleHelper.supported.firstOrNull { it.tag == tag }?.nativeName ?: stringResource(R.string.language_system))
+                }
+                Spacer(Modifier.height(4.dp))
+                Text(stringResource(R.string.diag_title), style = MaterialTheme.typography.titleMedium)
+                val ls = app.studiopaint.input.LatencyStats.global
+                if (tick >= 0 && ls.count() > 0)
+                    Text(stringResource(R.string.latency_fmt, ls.percentile(50), ls.percentile(95), ls.count()), color = c.textMuted,
+                        style = MaterialTheme.typography.bodySmall)
+                else Text(stringResource(R.string.latency_none), color = c.textMuted, style = MaterialTheme.typography.bodySmall)
+                OutlinedButton(onClick = { ls.clear(); tick++ }, modifier = Modifier.fillMaxWidth().heightIn(min = d.minTarget)) {
+                    Text(stringResource(R.string.latency_reset))
                 }
             }
         },

@@ -88,4 +88,13 @@
     <string name="err_cancelled">登录已取消。</string>
     <string name="err_network">无法连接到 Google 云端硬盘。</string>
     <string name="err_other">意外错误：%1$s</string>
+    <string name="gate_title">仅限成人</string>
+    <string name="gate_body">继续前请先计算：%1$d × %2$d = ?</string>
+    <string name="gate_answer">答案</string>
+    <string name="gate_wrong">答案不对，请再试一次。</string>
+    <string name="spacing_fmt">间距：%1$d%%</string>
+    <string name="diag_title">诊断</string>
+    <string name="latency_fmt">笔迹延迟（从输入到绘制）：中位数 %1$d 毫秒，95 分位 %2$d 毫秒，共 %3$d 个样本</string>
+    <string name="latency_none">用笔画几笔，然后重新打开设置查看笔迹延迟。</string>
+    <string name="latency_reset">重置延迟统计</string>
 </resources>

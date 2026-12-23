@@ -21,6 +21,8 @@ class CanvasView(context: Context) : View(context) {
     var brushSize: Float = 14f
     var brushKind: BrushKind = BrushKind.INK
     var brushAlpha: Float = 1f
+    var brushSpacing: Float = 0f
+    private var lastMoveTime = 0L
     var eraserMode: Boolean = false
     var stabilization: Float = 0.5f
     var pressureMax: Float = 1f
@@ -61,6 +63,11 @@ class CanvasView(context: Context) : View(context) {
         c.drawRect(0f, 0f, st.width.toFloat(), st.height.toFloat(), paper)
         st.composite(c)
         c.restore()
+        if (lastMoveTime != 0L) {   // pen event -> end of our drawing, a software-side latency figure
+            val ms = android.os.SystemClock.uptimeMillis() - lastMoveTime
+            if (ms in 0..1000) LatencyStats.global.add(ms)
+            lastMoveTime = 0L
+        }
     }
 
     /** Back to 100 percent, no rotation, document at the top-left corner. */
@@ -106,7 +113,7 @@ class CanvasView(context: Context) : View(context) {
                 activePointerId = e.getPointerId(idx)
                 stabilizer = Stabilizer(stabilization)
                 val p = stabilizer!!.next(point(e, idx, -1))
-                st.begin(brushColor, brushSize, eraserMode || tool == Tool.ERASER, brushKind, brushAlpha, p)
+                st.begin(brushColor, brushSize, eraserMode || tool == Tool.ERASER, brushKind, brushAlpha, p, brushSpacing)
                 parent?.requestDisallowInterceptTouchEvent(true)
             }
             Phase.MOVE -> if (activePointerId != -1) {
@@ -114,6 +121,7 @@ class CanvasView(context: Context) : View(context) {
                 if (i >= 0) {
                     for (h in 0 until e.historySize) st.extend(stabilizer!!.next(point(e, i, h)))
                     st.extend(stabilizer!!.next(point(e, i, -1)))
+                    lastMoveTime = e.eventTime
                     invalidate()
                 }
             }

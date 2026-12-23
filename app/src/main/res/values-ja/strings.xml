@@ -88,4 +88,13 @@
     <string name="err_cancelled">ログインがキャンセルされました。</string>
     <string name="err_network">Google ドライブに接続できません。</string>
     <string name="err_other">予期しないエラー：%1$s</string>
+    <string name="gate_title">大人専用</string>
+    <string name="gate_body">続けるには計算してください：%1$d × %2$d = ?</string>
+    <string name="gate_answer">答え</string>
+    <string name="gate_wrong">正しくありません。もう一度お試しください。</string>
+    <string name="spacing_fmt">間隔：%1$d%%</string>
+    <string name="diag_title">診断</string>
+    <string name="latency_fmt">ペンの遅延（入力から描画まで）：中央値 %1$d ms、95パーセンタイル %2$d ms、サンプル %3$d 件</string>
+    <string name="latency_none">ペンで描いてから、もう一度設定を開くと遅延を確認できます。</string>
+    <string name="latency_reset">統計をリセット</string>
 </resources>

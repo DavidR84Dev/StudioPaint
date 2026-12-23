@@ -50,6 +50,10 @@ fun GalleryScreen(
     val fmt = remember { SimpleDateFormat("d MMM yyyy, HH:mm", Locale.getDefault()) }
     val syncing = account.status == AccountController.Status.Working
     val google = account.user?.provider == "google"
+    val kids = mode == Mode.KIDS
+    var gate by remember { mutableStateOf<(() -> Unit)?>(null) }
+    // in Creative mode, risky actions ask an adult first
+    fun guard(action: () -> Unit) { if (kids) gate = action else action() }
     // a finished sync may have added or replaced drawings
     LaunchedEffect(account.status) { if (account.status is AccountController.Status.Done) items = store.list() }
 
@@ -57,13 +61,13 @@ fun GalleryScreen(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.gallery_title), color = c.text, style = androidx.compose.material3.MaterialTheme.typography.headlineMedium,
                 modifier = Modifier.weight(1f))
-            if (google) OutlinedButton(onClick = { account.sync() }, enabled = !syncing, modifier = Modifier.heightIn(min = d.minTarget)) {
+            if (google && !kids) OutlinedButton(onClick = { account.sync() }, enabled = !syncing, modifier = Modifier.heightIn(min = d.minTarget)) {
                 Text(stringResource(if (syncing) R.string.syncing else R.string.sync_short))
             }
-            OutlinedButton(onClick = { showSettings = true }, modifier = Modifier.heightIn(min = d.minTarget)) {
+            OutlinedButton(onClick = { guard { showSettings = true } }, modifier = Modifier.heightIn(min = d.minTarget)) {
                 Text(stringResource(R.string.settings))
             }
-            OutlinedButton(onClick = onSwitchMode, modifier = Modifier.heightIn(min = d.minTarget)) {
+            OutlinedButton(onClick = { guard { onSwitchMode() } }, modifier = Modifier.heightIn(min = d.minTarget)) {
                 Text(stringResource(if (mode == Mode.KIDS) R.string.gallery_mode_creative else R.string.gallery_mode_studio))
             }
             Button(onClick = {
@@ -101,7 +105,7 @@ fun GalleryScreen(
                     Text(p.name, color = c.text, maxLines = 1)
                     Text(fmt.format(Date(p.updatedAt)) + if (p.dirty) "  " + stringResource(R.string.recovered) else "", color = c.textMuted,
                         style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
-                    OutlinedButton(onClick = { toDelete = p }, enabled = !syncing,
+                    OutlinedButton(onClick = { guard { toDelete = p } }, enabled = !syncing,
                         modifier = Modifier.heightIn(min = d.minTarget).fillMaxWidth()) { Text(stringResource(R.string.delete)) }
                 }
             }
@@ -128,4 +132,5 @@ fun GalleryScreen(
         confirmButton = { Button(onClick = { loadError = false }) { Text(stringResource(R.string.ok)) } },
     )
     if (showSettings) SettingsDialog(account, onLanguage) { showSettings = false }
+    gate?.let { g -> AdultGate(onPass = { gate = null; g() }, onDismiss = { gate = null }) }
 }

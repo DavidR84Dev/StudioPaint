@@ -169,6 +169,8 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onExit:
     var eraser by remember { mutableStateOf(false) }
     var showPicker by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
+    var gateClear by remember { mutableStateOf(false) }
+    var spacing by remember { mutableFloatStateOf(0f) }
     val view = remember { CanvasView(ctx).also { v -> project.state?.let { v.setDocument(it) } } }
     view.onChanged = { version++ }
     fun worthSaving(): Boolean { val st = view.state ?: return false; return project.state != null || st.canUndo || st.layers.size > 1 }
@@ -188,6 +190,7 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onExit:
     view.brushColor = color
     view.brushSize = size
     view.brushAlpha = opacity
+    view.brushSpacing = spacing
     view.brushKind = brush
     view.eraserMode = eraser
     view.stabilization = if (kids) 0.2f else 0.5f
@@ -205,7 +208,7 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onExit:
                 ToolButton(stringResource(R.string.redo), st?.canRedo == true, d.minTarget) { st?.redo(); view.invalidate(); version++ }
             }
             ToolButton(stringResource(R.string.fit), true, d.minTarget) { view.resetView() }
-            ToolButton(stringResource(R.string.clear), true, d.minTarget) { confirmClear = true }
+            ToolButton(stringResource(R.string.clear), true, d.minTarget) { if (kids) gateClear = true else confirmClear = true }
             ToolButton(stringResource(R.string.export_png), true, d.minTarget) { exportImage(ctx, view, false) }
             ToolButton(stringResource(R.string.export_jpg), true, d.minTarget) { exportImage(ctx, view, true) }
             ToolButton(stringResource(R.string.back), true, d.minTarget) { snap(false)?.let { store.saveBlocking(it) }; store.release(project.id); onExit() }
@@ -228,6 +231,8 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onExit:
             if (!kids) {
                 Text(stringResource(R.string.opacity_fmt, (opacity * 100).toInt()), color = c.text)
                 androidx.compose.material3.Slider(value = opacity, onValueChange = { opacity = it }, valueRange = 0.1f..1f)
+                Text(stringResource(R.string.spacing_fmt, (spacing * 100).toInt()), color = c.text)
+                androidx.compose.material3.Slider(value = spacing, onValueChange = { spacing = it }, valueRange = 0f..2f)
             }
             Text(stringResource(R.string.colour), color = c.text, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
             palette.take(if (kids) 8 else palette.size).chunked(4).forEach { rowColors ->
@@ -253,6 +258,7 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onExit:
     }
 
     if (showPicker) ColorPickerDialog(color, { color = it; eraser = false }) { showPicker = false }
+    if (gateClear) AdultGate(onPass = { gateClear = false; confirmClear = true }, onDismiss = { gateClear = false })
     if (confirmClear) androidx.compose.material3.AlertDialog(
         onDismissRequest = { confirmClear = false },
         title = { Text(stringResource(R.string.clear_title)) },

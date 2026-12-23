@@ -88,4 +88,13 @@
     <string name="err_cancelled">Вход отменён.</string>
     <string name="err_network">Нет соединения с Google Диском.</string>
     <string name="err_other">Непредвиденная ошибка: %1$s</string>
+    <string name="gate_title">Только для взрослых</string>
+    <string name="gate_body">Чтобы продолжить, решите: %1$d × %2$d = ?</string>
+    <string name="gate_answer">Ответ</string>
+    <string name="gate_wrong">Неверно. Попробуйте ещё раз.</string>
+    <string name="spacing_fmt">Интервал: %1$d%%</string>
+    <string name="diag_title">Диагностика</string>
+    <string name="latency_fmt">Задержка пера (от ввода до отрисовки): медиана %1$d мс, 95-й процентиль %2$d мс, образцов: %3$d</string>
+    <string name="latency_none">Порисуйте пером и снова откройте настройки, чтобы увидеть задержку.</string>
+    <string name="latency_reset">Сбросить статистику</string>
 </resources>

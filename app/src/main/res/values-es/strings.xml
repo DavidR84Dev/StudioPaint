@@ -88,4 +88,13 @@
     <string name="err_cancelled">Se canceló el inicio de sesión.</string>
     <string name="err_network">No hay conexión con Google Drive.</string>
     <string name="err_other">Error inesperado: %1$s</string>
+    <string name="gate_title">Solo para adultos</string>
+    <string name="gate_body">Para continuar, resuelve: %1$d × %2$d = ?</string>
+    <string name="gate_answer">Respuesta</string>
+    <string name="gate_wrong">No es correcto. Inténtalo de nuevo.</string>
+    <string name="spacing_fmt">Espaciado: %1$d%%</string>
+    <string name="diag_title">Diagnóstico</string>
+    <string name="latency_fmt">Latencia del lápiz (de la entrada al dibujo): mediana %1$d ms, p95 %2$d ms, %3$d muestras</string>
+    <string name="latency_none">Dibuja con el lápiz y vuelve a abrir Ajustes para ver la latencia.</string>
+    <string name="latency_reset">Reiniciar estadísticas</string>
 </resources>

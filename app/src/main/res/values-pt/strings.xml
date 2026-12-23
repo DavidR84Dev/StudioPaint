@@ -88,4 +88,13 @@
     <string name="err_cancelled">O login foi cancelado.</string>
     <string name="err_network">Sem conexão com o Google Drive.</string>
     <string name="err_other">Erro inesperado: %1$s</string>
+    <string name="gate_title">Somente para adultos</string>
+    <string name="gate_body">Para continuar, resolva: %1$d × %2$d = ?</string>
+    <string name="gate_answer">Resposta</string>
+    <string name="gate_wrong">Não está certo. Tente de novo.</string>
+    <string name="spacing_fmt">Espaçamento: %1$d%%</string>
+    <string name="diag_title">Diagnóstico</string>
+    <string name="latency_fmt">Latência da caneta (da entrada ao desenho): mediana %1$d ms, p95 %2$d ms, %3$d amostras</string>
+    <string name="latency_none">Desenhe com a caneta e abra as Configurações de novo para ver a latência.</string>
+    <string name="latency_reset">Zerar estatísticas</string>
 </resources>

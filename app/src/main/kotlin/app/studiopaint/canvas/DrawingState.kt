@@ -17,7 +17,9 @@ enum class BrushKind(val label: String) { PENCIL("Pencil"), INK("Ink"), MARKER("
 class Stroke(
     val layerId: Int, val color: Int, val baseSize: Float, val erase: Boolean,
     val brush: BrushKind, val alpha: Float, var last: StrokePoint,
-)
+    /** Distance between dabs as a fraction of the brush width; 0 = a continuous line. */
+    val spacing: Float = 0f,
+) { var carry = 0f }
 
 /**
  * One raster layer: a single bitmap in memory, tracked as a grid of 256 px tiles.
@@ -146,8 +148,8 @@ class DrawingState(width: Int, height: Int) {
     }
 
     // ---- drawing ----
-    fun begin(color: Int, size: Float, erase: Boolean, brush: BrushKind, alpha: Float, p: StrokePoint) {
-        current = Stroke(active.id, color, size, erase, brush, alpha, p)
+    fun begin(color: Int, size: Float, erase: Boolean, brush: BrushKind, alpha: Float, p: StrokePoint, spacing: Float = 0f) {
+        current = Stroke(active.id, color, size, erase, brush, alpha, p, spacing)
         pending = Edit(active.id)
         redoStack.forEach { historyBytes -= it.bytes }; redoStack.clear()
     }
@@ -228,31 +230,57 @@ class DrawingState(width: Int, height: Int) {
         return out
     }
 
-    private fun drawSegment(s: Stroke, a: StrokePoint, b: StrokePoint) {
-        val layer = layers.firstOrNull { it.id == s.layerId } ?: return
-        val target = layer.canvas
-        val pr = (a.pressure + b.pressure) / 2f
-        val width: Float
+    private var blurR = -1f
+    private var blur: BlurMaskFilter? = null
+
+    /** Sets up [paint] for one pressure value and returns the brush width. */
+    private fun configure(s: Stroke, pr: Float): Float {
+        val w: Float
         var alpha = s.alpha
         paint.maskFilter = null
         paint.strokeCap = Paint.Cap.ROUND
         if (s.erase) {
-            width = s.baseSize * (0.4f + 0.6f * pr) * 1.5f
+            w = s.baseSize * (0.4f + 0.6f * pr) * 1.5f
         } else when (s.brush) {
-            BrushKind.PENCIL -> { width = s.baseSize * 0.5f * (0.2f + 0.8f * pr); alpha *= 0.55f + 0.45f * pr }
-            BrushKind.INK -> width = s.baseSize * (0.1f + 0.9f * pr)
-            BrushKind.MARKER -> { width = s.baseSize * 1.6f; paint.strokeCap = Paint.Cap.SQUARE }
+            BrushKind.PENCIL -> { w = s.baseSize * 0.5f * (0.2f + 0.8f * pr); alpha *= 0.55f + 0.45f * pr }
+            BrushKind.INK -> w = s.baseSize * (0.1f + 0.9f * pr)
+            BrushKind.MARKER -> { w = s.baseSize * 1.6f; paint.strokeCap = Paint.Cap.SQUARE }
             BrushKind.AIRBRUSH -> {
-                width = s.baseSize * 1.5f * (0.3f + 0.7f * pr); alpha *= 0.3f
-                paint.maskFilter = BlurMaskFilter(maxOf(1f, width * 0.6f), BlurMaskFilter.Blur.NORMAL)
+                w = s.baseSize * 1.5f * (0.3f + 0.7f * pr); alpha *= 0.3f
+                val r = maxOf(1f, w * 0.6f)
+                if (blur == null || kotlin.math.abs(r - blurR) > 0.5f) { blur = BlurMaskFilter(r, BlurMaskFilter.Blur.NORMAL); blurR = r }
+                paint.maskFilter = blur
             }
         }
         paint.xfermode = if (s.erase) clear else null
         paint.color = s.color
         paint.alpha = (alpha.coerceIn(0f, 1f) * 255f).toInt()
-        paint.strokeWidth = maxOf(1f, width)
-        touch(layer, a, b, width * 1.5f + (if (paint.maskFilter != null) width * 1.5f else 0f) + 2f)
-        target.drawLine(a.x, a.y, b.x, b.y, paint)
+        paint.strokeWidth = maxOf(1f, w)
+        return w
+    }
+
+    private fun drawSegment(s: Stroke, a: StrokePoint, b: StrokePoint) {
+        val layer = layers.firstOrNull { it.id == s.layerId } ?: return
+        val canvas = layer.canvas
+        val w = configure(s, (a.pressure + b.pressure) / 2f)
+        touch(layer, a, b, w * 1.5f + (if (paint.maskFilter != null) w * 1.5f else 0f) + 2f)
+        if (s.spacing <= 0f) { canvas.drawLine(a.x, a.y, b.x, b.y, paint); return }
+
+        // dabs along the segment; s.carry keeps the distance to the next dab across segments
+        paint.style = Paint.Style.FILL
+        val dx = b.x - a.x; val dy = b.y - a.y
+        val dist = kotlin.math.hypot(dx, dy)
+        var d = s.carry
+        while (d <= dist) {
+            val t = if (dist > 0f) d / dist else 0f
+            val ww = configure(s, a.pressure + (b.pressure - a.pressure) * t)
+            val x = a.x + dx * t; val y = a.y + dy * t
+            if (s.brush == BrushKind.MARKER && !s.erase) canvas.drawRect(x - ww / 2f, y - ww / 2f, x + ww / 2f, y + ww / 2f, paint)
+            else canvas.drawCircle(x, y, maxOf(0.5f, ww / 2f), paint)
+            d += maxOf(1f, ww * s.spacing)
+        }
+        s.carry = d - dist
+        paint.style = Paint.Style.STROKE
     }
 
     companion object { const val HISTORY_BYTES = 96L * 1024 * 1024 }
