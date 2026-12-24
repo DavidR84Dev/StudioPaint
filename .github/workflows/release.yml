@@ -14,11 +14,30 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.7" }
+      - name: Prepare release key
+        id: key
+        shell: bash
+        env:
+          KS_B64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KS_B64" ] && [ -n "$KS_PASS" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.p12"
+            echo "SP_KEYSTORE=$RUNNER_TEMP/release.p12" >> "$GITHUB_ENV"
+            echo "SP_STORE_PASS=$KS_PASS" >> "$GITHUB_ENV"
+            echo "::notice::Release key found. Certificate fingerprints (public):"
+            keytool -list -v -keystore "$RUNNER_TEMP/release.p12" -storetype PKCS12 -storepass "$KS_PASS" -alias studiopaint | grep -E "SHA1|SHA256" | while IFS= read -r l; do echo "::notice::$l"; done
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::No release key secrets: publishing debug-signed APKs."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          fi
       - name: Build and test
         shell: bash
         run: |
           set -o pipefail
-          gradle :app:testDebugUnitTest :app:assembleDebug 2>&1 | tee build.log
+          if [ "${{ steps.key.outputs.signed }}" = "true" ]; then TASK=assembleRelease; else TASK=assembleDebug; fi
+          gradle :app:testDebugUnitTest :app:$TASK 2>&1 | tee build.log
       - name: Publish errors as annotations
         if: failure()
         shell: bash
@@ -26,10 +45,10 @@ jobs:
           grep -E "^e: |error:|FAILED|AssertionError|Exception|What went wrong" -A2 build.log | head -60 | while IFS= read -r l; do echo "::error::${l:0:900}"; done
       - uses: softprops/action-gh-release@v2
         with:
-          files: app/build/outputs/apk/debug/*.apk
+          files: ${{ steps.key.outputs.signed == 'true' && 'app/build/outputs/apk/release/*.apk' || 'app/build/outputs/apk/debug/*.apk' }}
           prerelease: true
           generate_release_notes: true
           body: |
-            Debug build, signed with a temporary debug key (testing only).
-            Install `app-universal-debug.apk` on a tablet, or the one matching its CPU (most are arm64-v8a).
+            ${{ steps.key.outputs.signed == 'true' && 'Release build, signed with the private StudioPaint release key.' || 'Debug build, signed with a temporary debug key (testing only).' }}
+            Install `app-universal-*.apk` on a tablet, or the one matching its CPU (most are arm64-v8a).
             Enable "install unknown apps" for your file manager or browser first.

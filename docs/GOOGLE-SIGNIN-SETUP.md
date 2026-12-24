@@ -30,3 +30,9 @@ Notas:
 - Si la app muestra «El inicio de sesión de Google no está configurado [10]», falta o no coincide
   alguno de los pasos (casi siempre el SHA-1, el paquete o el usuario de prueba).
 - También se puede usar la app **sin cuenta**.
+
+## APK firmado de release
+
+Las versiones firmadas con la clave de release (ver `docs/FIRMA-RELEASE.md`) tienen otro SHA-1:
+crea un **segundo** cliente OAuth tipo Android con el mismo paquete `app.studiopaint` y el SHA-1
+`78:BE:D5:5D:0C:34:54:C1:A7:03:1B:FE:35:B4:3C:C0:F4:B2:6E:37`. Puedes dejar el de depuración.

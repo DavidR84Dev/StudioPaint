@@ -22,6 +22,15 @@ android {
             storePassword = "android"; keyAlias = "androiddebugkey"; keyPassword = "android"
         }
     }
+    // Release signing: the private key never lives in the repo. CI passes it through environment variables
+    // (SP_KEYSTORE = path to the .p12, SP_STORE_PASS = its password; alias studiopaint).
+    val releaseStore = System.getenv("SP_KEYSTORE")
+    if (!releaseStore.isNullOrBlank()) {
+        signingConfigs.create("release") {
+            storeFile = file(releaseStore); storeType = "pkcs12"
+            storePassword = System.getenv("SP_STORE_PASS"); keyAlias = "studiopaint"; keyPassword = System.getenv("SP_STORE_PASS")
+        }
+    }
     buildFeatures { compose = true }
     composeOptions { kotlinCompilerExtensionVersion = "1.5.14" }
     compileOptions {
@@ -37,7 +46,12 @@ android {
             isUniversalApk = true
         }
     }
-    buildTypes { release { isMinifyEnabled = false } }
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            signingConfigs.findByName("release")?.let { signingConfig = it }
+        }
+    }
 }
 
 dependencies {
