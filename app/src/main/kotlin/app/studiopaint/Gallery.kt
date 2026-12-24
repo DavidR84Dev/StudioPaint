@@ -33,7 +33,7 @@ import java.util.Date
 import java.util.Locale
 
 /** A project being edited. state == null means a brand new, empty drawing. */
-class OpenProject(val id: String, val name: String, val mode: String, val createdAt: Long, val state: DrawingState?)
+class OpenProject(val id: String, val name: String, val mode: String, val createdAt: Long, val state: DrawingState?, val size: Int = 0)
 
 @Composable
 fun GalleryScreen(
@@ -47,6 +47,12 @@ fun GalleryScreen(
     var toDelete by remember { mutableStateOf<ProjectStore.Info?>(null) }
     var loadError by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
+    var pickSize by remember { mutableStateOf(false) }
+    fun newDrawing(size: Int) {
+        val id = store.newId()
+        val stamp = SimpleDateFormat("d MMM HH:mm", Locale.getDefault()).format(Date())
+        onOpen(OpenProject(id, ctx.getString(R.string.drawing_default_name, stamp), mode.name, System.currentTimeMillis(), null, size))
+    }
     val fmt = remember { SimpleDateFormat("d MMM yyyy, HH:mm", Locale.getDefault()) }
     val kids = mode == Mode.KIDS
     var gate by remember { mutableStateOf<(() -> Unit)?>(null) }
@@ -63,10 +69,7 @@ fun GalleryScreen(
             OutlinedButton(onClick = { guard { onSwitchMode() } }, modifier = Modifier.heightIn(min = d.minTarget)) {
                 Text(stringResource(if (mode == Mode.KIDS) R.string.gallery_mode_creative else R.string.gallery_mode_studio))
             }
-            Button(onClick = {
-                val id = store.newId()
-                val stamp = SimpleDateFormat("d MMM HH:mm", Locale.getDefault()).format(Date())
-                onOpen(OpenProject(id, ctx.getString(R.string.drawing_default_name, stamp), mode.name, System.currentTimeMillis(), null))
+            Button(onClick = { if (kids) newDrawing(0) else pickSize = true
             }, modifier = Modifier.heightIn(min = d.minTarget)) { Text(stringResource(R.string.new_drawing)) }
         }
         Spacer(Modifier.height(16.dp))
@@ -119,6 +122,18 @@ fun GalleryScreen(
         title = { Text(stringResource(R.string.open_error_title)) },
         text = { Text(stringResource(R.string.open_error_body)) },
         confirmButton = { Button(onClick = { loadError = false }) { Text(stringResource(R.string.ok)) } },
+    )
+    if (pickSize) AlertDialog(
+        onDismissRequest = { pickSize = false },
+        title = { Text(stringResource(R.string.size_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(0 to stringResource(R.string.size_screen), 2048 to "2048 × 2048", 4096 to "4096 × 4096").forEach { (px, label) ->
+                    OutlinedButton(onClick = { pickSize = false; newDrawing(px) }, modifier = Modifier.fillMaxWidth().heightIn(min = d.minTarget)) { Text(label) }
+                }
+            }
+        },
+        confirmButton = { OutlinedButton(onClick = { pickSize = false }) { Text(stringResource(R.string.cancel)) } },
     )
     if (showSettings) SettingsDialog(account, onLanguage) { showSettings = false }
     gate?.let { g -> AdultGate(onPass = { gate = null; g() }, onDismiss = { gate = null }) }

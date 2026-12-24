@@ -91,4 +91,6 @@
     <string name="latency_reset">Сбросить статистику</string>
     <string name="signin_failed">Не удалось войти. %1$s</string>
     <string name="signing_in">Вход…</string>
+    <string name="size_title">Размер холста</string>
+    <string name="size_screen">Размер экрана</string>
 </resources>

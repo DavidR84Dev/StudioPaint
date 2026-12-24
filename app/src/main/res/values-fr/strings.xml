@@ -91,4 +91,6 @@
     <string name="latency_reset">Réinitialiser les statistiques</string>
     <string name="signin_failed">Échec de la connexion. %1$s</string>
     <string name="signing_in">Connexion…</string>
+    <string name="size_title">Taille du canevas</string>
+    <string name="size_screen">Taille de l’écran</string>
 </resources>

@@ -91,4 +91,6 @@
     <string name="latency_reset">統計をリセット</string>
     <string name="signin_failed">ログインに失敗しました。%1$s</string>
     <string name="signing_in">ログイン中…</string>
+    <string name="size_title">キャンバスサイズ</string>
+    <string name="size_screen">画面サイズ</string>
 </resources>

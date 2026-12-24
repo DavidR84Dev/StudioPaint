@@ -91,4 +91,6 @@
     <string name="latency_reset">إعادة ضبط الإحصاءات</string>
     <string name="signin_failed">فشل تسجيل الدخول. %1$s</string>
     <string name="signing_in">جارٍ تسجيل الدخول…</string>
+    <string name="size_title">حجم اللوحة</string>
+    <string name="size_screen">حجم الشاشة</string>
 </resources>

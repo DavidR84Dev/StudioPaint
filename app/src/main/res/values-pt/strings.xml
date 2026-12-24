@@ -91,4 +91,6 @@
     <string name="latency_reset">Zerar estatísticas</string>
     <string name="signin_failed">Falha no login. %1$s</string>
     <string name="signing_in">Entrando…</string>
+    <string name="size_title">Tamanho da tela</string>
+    <string name="size_screen">Tamanho da tela do aparelho</string>
 </resources>

@@ -91,4 +91,6 @@
     <string name="latency_reset">Reiniciar estadísticas</string>
     <string name="signin_failed">El inicio de sesión falló. %1$s</string>
     <string name="signing_in">Iniciando sesión…</string>
+    <string name="size_title">Tamaño del lienzo</string>
+    <string name="size_screen">Tamaño de pantalla</string>
 </resources>

@@ -170,7 +170,7 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onExit:
     var confirmClear by remember { mutableStateOf(false) }
     var gateClear by remember { mutableStateOf(false) }
     var spacing by remember { mutableFloatStateOf(0f) }
-    val view = remember { CanvasView(ctx).also { v -> project.state?.let { v.setDocument(it) } } }
+    val view = remember { CanvasView(ctx).also { v -> (project.state ?: if (project.size > 0) DrawingState(project.size, project.size) else null)?.let { v.setDocument(it) } } }
     view.onChanged = { version++ }
     fun worthSaving(): Boolean { val st = view.state ?: return false; return project.state != null || st.canUndo || st.layers.size > 1 }
     fun snap(dirty: Boolean) = view.state?.takeIf { worthSaving() }

@@ -33,7 +33,7 @@ class ProjectStore(ctx: Context) {
     private val io = Executors.newSingleThreadExecutor()
 
     class Info(val id: String, val name: String, val mode: String, val updatedAt: Long, val dirty: Boolean, val thumb: Bitmap?)
-    class TileSnap(val key: Long, val bitmap: Bitmap)
+    class TileSnap(val key: Long, val bitmap: Bitmap?)
     class LayerSnap(val id: Int, val name: String, val visible: Boolean, val opacity: Float, val tiles: List<TileSnap>)
     class Snapshot(
         val id: String, val name: String, val mode: String, val createdAt: Long,
@@ -79,11 +79,6 @@ class ProjectStore(ctx: Context) {
         val o = ByteArrayOutputStream(); b.compress(Bitmap.CompressFormat.PNG, 100, o); return o.toByteArray()
     }
 
-    private fun isEmpty(b: Bitmap): Boolean {
-        val px = IntArray(b.width * b.height); b.getPixels(px, 0, b.width, 0, 0, b.width, b.height)
-        return px.all { it == 0 }
-    }
-
     private fun write(s: Snapshot) {
         val sess = synchronized(sessions) { sessions.getOrPut(s.id) { Session() } }
         if (s.full) sess.tiles.clear()
@@ -91,8 +86,9 @@ class ProjectStore(ctx: Context) {
         for (l in s.layers) {
             val m = sess.tiles.getOrPut(l.id) { HashMap() }
             for (t in l.tiles) {
-                if (isEmpty(t.bitmap)) m.remove(t.key) else m[t.key] = encode(t.bitmap)
-                t.bitmap.recycle()
+                val b = t.bitmap
+                if (b == null || Layer.isBlank(b)) m.remove(t.key) else m[t.key] = encode(b)
+                b?.recycle()
             }
         }
         s.thumb?.let { sess.thumb = encode(it); it.recycle() }
@@ -147,7 +143,7 @@ class ProjectStore(ctx: Context) {
             val arr = m.getJSONArray("layers")
             for (i in 0 until arr.length()) {
                 val lj = arr.getJSONObject(i)
-                val l = Layer(lj.getInt("id"), lj.getString("name"), w, h)
+                val l = Layer(lj.getInt("id"), lj.getString("name"))
                 l.visible = lj.getBoolean("visible"); l.opacity = lj.getDouble("opacity").toFloat()
                 if (format >= 2) {
                     val ta = lj.getJSONArray("tiles")
@@ -157,7 +153,7 @@ class ProjectStore(ctx: Context) {
                         val x = t.getInt("x"); val y = t.getInt("y")
                         val bytes = z.getInputStream(z.getEntry("layers/" + l.id + "/" + x + "_" + y + ".png")).use { it.readBytes() }
                         val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: throw java.io.IOException("bad tile")
-                        l.pasteTile(TileGrid.key(x, y), bmp)
+                        l.pasteTile(TileGrid.key(x, y), bmp); bmp.recycle()
                         bytesByKey[TileGrid.key(x, y)] = bytes
                     }
                     l.changed.clear()

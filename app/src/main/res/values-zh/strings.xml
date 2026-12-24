@@ -91,4 +91,6 @@
     <string name="latency_reset">重置延迟统计</string>
     <string name="signin_failed">登录失败。%1$s</string>
     <string name="signing_in">正在登录…</string>
+    <string name="size_title">画布大小</string>
+    <string name="size_screen">屏幕大小</string>
 </resources>
