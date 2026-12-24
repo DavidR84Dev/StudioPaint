@@ -21,6 +21,7 @@ jobs:
           KS_B64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
           KS_PASS: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
         run: |
+          echo "::notice::secret lengths: keystore=${#KS_B64} password=${#KS_PASS} (0 = GitHub gave an empty value)"
           if [ -n "$KS_B64" ] && [ -n "$KS_PASS" ]; then
             echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.p12"
             echo "SP_KEYSTORE=$RUNNER_TEMP/release.p12" >> "$GITHUB_ENV"
