@@ -177,43 +177,4 @@ class ProjectStore(ctx: Context) {
     }.getOrNull()
 
     fun delete(id: String) { release(id); io.submit { file(id).delete() }.get() }
-
-    // ---- used by Drive sync ----
-    class Meta(val id: String, val updatedAt: Long)
-
-    fun fileOf(id: String): File = file(id)
-    fun tempFile(id: String): File = File(dir, "$id.dl")
-
-    /** Reads only the manifests (no bitmaps), so it is cheap enough to call before every sync. */
-    fun metas(): List<Meta> = io.submit<List<Meta>> {
-        (dir.listFiles { f -> f.name.endsWith(".spaint") } ?: emptyArray()).mapNotNull { f ->
-            runCatching {
-                ZipFile(f).use { z ->
-                    val m = JSONObject(z.getInputStream(z.getEntry("manifest.json")).bufferedReader().readText())
-                    Meta(f.name.removeSuffix(".spaint"), m.getLong("updatedAt"))
-                }
-            }.getOrNull()
-        }
-    }.get()
-
-    /**
-     * Replaces (or creates) a project with a downloaded file after checking it is a readable project.
-     * With backup = true the current local file is copied to projects/backups first.
-     */
-    fun importFile(id: String, src: File, backup: Boolean): Boolean = io.submit<Boolean> {
-        val ok = runCatching {
-            ZipFile(src).use { z ->
-                val m = JSONObject(z.getInputStream(z.getEntry("manifest.json")).bufferedReader().readText())
-                m.getLong("updatedAt"); m.getInt("width"); m.getInt("height"); m.getJSONArray("layers")
-            }
-        }.isSuccess
-        if (!ok) return@submit false
-        release(id)
-        val target = file(id)
-        if (backup && target.exists()) {
-            val b = File(dir, "backups").apply { mkdirs() }
-            target.copyTo(File(b, id + "-" + System.currentTimeMillis() + ".spaint.bak"), overwrite = true)
-        }
-        if (!src.renameTo(target)) { target.delete(); src.renameTo(target) } else true
-    }.get()
 }

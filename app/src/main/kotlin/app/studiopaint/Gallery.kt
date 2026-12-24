@@ -48,22 +48,15 @@ fun GalleryScreen(
     var loadError by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
     val fmt = remember { SimpleDateFormat("d MMM yyyy, HH:mm", Locale.getDefault()) }
-    val syncing = account.status == AccountController.Status.Working
-    val google = account.user?.provider == "google"
     val kids = mode == Mode.KIDS
     var gate by remember { mutableStateOf<(() -> Unit)?>(null) }
     // in Creative mode, risky actions ask an adult first
     fun guard(action: () -> Unit) { if (kids) gate = action else action() }
-    // a finished sync may have added or replaced drawings
-    LaunchedEffect(account.status) { if (account.status is AccountController.Status.Done) items = store.list() }
 
     Column(Modifier.fillMaxSize().background(c.bg).systemBarsPadding().padding(24.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.gallery_title), color = c.text, style = androidx.compose.material3.MaterialTheme.typography.headlineMedium,
                 modifier = Modifier.weight(1f))
-            if (google && !kids) OutlinedButton(onClick = { account.sync() }, enabled = !syncing, modifier = Modifier.heightIn(min = d.minTarget)) {
-                Text(stringResource(if (syncing) R.string.syncing else R.string.sync_short))
-            }
             OutlinedButton(onClick = { guard { showSettings = true } }, modifier = Modifier.heightIn(min = d.minTarget)) {
                 Text(stringResource(R.string.settings))
             }
@@ -75,9 +68,6 @@ fun GalleryScreen(
                 val stamp = SimpleDateFormat("d MMM HH:mm", Locale.getDefault()).format(Date())
                 onOpen(OpenProject(id, ctx.getString(R.string.drawing_default_name, stamp), mode.name, System.currentTimeMillis(), null))
             }, modifier = Modifier.heightIn(min = d.minTarget)) { Text(stringResource(R.string.new_drawing)) }
-        }
-        syncStatusText(account.status)?.let {
-            Spacer(Modifier.height(8.dp)); Text(it, color = c.textMuted)
         }
         Spacer(Modifier.height(16.dp))
         if (items.isEmpty()) {
@@ -91,7 +81,7 @@ fun GalleryScreen(
             items(items, key = { it.id }) { p ->
                 Column(
                     Modifier.clip(RoundedCornerShape(16.dp)).background(c.surface)
-                        .clickable(enabled = !syncing) {
+                        .clickable {
                             val l = store.load(p.id)
                             if (l == null) loadError = true
                             else onOpen(OpenProject(p.id, l.name, l.mode, l.createdAt, l.state))
@@ -105,8 +95,7 @@ fun GalleryScreen(
                     Text(p.name, color = c.text, maxLines = 1)
                     Text(fmt.format(Date(p.updatedAt)) + if (p.dirty) "  " + stringResource(R.string.recovered) else "", color = c.textMuted,
                         style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
-                    OutlinedButton(onClick = { guard { toDelete = p } }, enabled = !syncing,
-                        modifier = Modifier.heightIn(min = d.minTarget).fillMaxWidth()) { Text(stringResource(R.string.delete)) }
+                    OutlinedButton(onClick = { guard { toDelete = p } }, modifier = Modifier.heightIn(min = d.minTarget).fillMaxWidth()) { Text(stringResource(R.string.delete)) }
                 }
             }
         }
@@ -118,7 +107,7 @@ fun GalleryScreen(
             title = { Text(stringResource(R.string.delete_title)) },
             text = { Text(stringResource(R.string.delete_body, p.name)) },
             confirmButton = {
-                Button(onClick = { store.delete(p.id); account.db.addTombstone(p.id); items = store.list(); toDelete = null }) {
+                Button(onClick = { store.delete(p.id); items = store.list(); toDelete = null }) {
                     Text(stringResource(R.string.delete))
                 }
             },

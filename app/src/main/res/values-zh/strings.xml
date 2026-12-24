@@ -21,7 +21,7 @@
     <string name="done">完成</string>
     <string name="continue_label">继续</string>
     <string name="delete_title">删除这幅画？</string>
-    <string name="delete_body">“%1$s”将从这台平板中删除，且无法撤销。Google 云端硬盘中的副本会保留。</string>
+    <string name="delete_body">“%1$s”将从这台平板中删除，且无法撤销。</string>
     <string name="open_error_title">无法打开</string>
     <string name="open_error_body">文件似乎已损坏，但没有被删除。</string>
 
@@ -69,24 +69,16 @@
     <string name="language_system">跟随系统</string>
     <string name="account">账号</string>
     <string name="welcome_title">欢迎使用 StudioPaint</string>
-    <string name="welcome_text">使用 Google 登录，可将画作同步到 Google 云端硬盘；也可以只在这台平板上使用。</string>
+    <string name="welcome_text">使用 Google 登录以在这台平板上保存你的个人资料，或不登录直接使用。</string>
     <string name="sign_in_google">使用 Google 登录</string>
     <string name="use_local">不登录，继续使用</string>
     <string name="account_local">仅限这台平板</string>
     <string name="signed_in_as">已登录：%1$s</string>
     <string name="sign_out">退出登录</string>
-    <string name="sync_now">与 Google 云端硬盘同步</string>
-    <string name="sync_short">同步</string>
-    <string name="syncing">正在同步…</string>
-    <string name="sync_done">同步完成：上传 %1$d 个，下载 %2$d 个</string>
-    <string name="sync_failed">同步失败。%1$s</string>
-    <string name="last_sync_fmt">上次同步：%1$s</string>
-    <string name="never_synced">尚未同步</string>
-    <string name="sync_note">画作保存在你云端硬盘中的“StudioPaint”文件夹里。应用只能看到它自己创建的文件。</string>
-    <string name="err_setup">此版本尚未配置 Google 登录。请参阅 docs/GOOGLE-DRIVE-SETUP.md。</string>
+    <string name="err_setup">此版本尚未配置 Google 登录。请按 docs/GOOGLE-SIGNIN-SETUP.md 操作。</string>
     <string name="err_play">此设备上没有可用的 Google Play 服务。</string>
     <string name="err_cancelled">登录已取消。</string>
-    <string name="err_network">无法连接到 Google 云端硬盘。</string>
+    <string name="err_network">无法连接到 Google。</string>
     <string name="err_other">意外错误：%1$s</string>
     <string name="gate_title">仅限成人</string>
     <string name="gate_body">继续前请先计算：%1$d × %2$d = ?</string>
@@ -97,4 +89,6 @@
     <string name="latency_fmt">笔迹延迟（从输入到绘制）：中位数 %1$d 毫秒，95 分位 %2$d 毫秒，共 %3$d 个样本</string>
     <string name="latency_none">用笔画几笔，然后重新打开设置查看笔迹延迟。</string>
     <string name="latency_reset">重置延迟统计</string>
+    <string name="signin_failed">登录失败。%1$s</string>
+    <string name="signing_in">正在登录…</string>
 </resources>

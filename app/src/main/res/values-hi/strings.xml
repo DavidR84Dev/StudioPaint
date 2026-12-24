@@ -21,7 +21,7 @@
     <string name="done">हो गया</string>
     <string name="continue_label">जारी रखें</string>
     <string name="delete_title">यह चित्र हटाएँ?</string>
-    <string name="delete_body">“%1$s” इस टैबलेट से हटा दिया जाएगा। इसे वापस नहीं किया जा सकता। Google Drive में मौजूद प्रतियाँ बनी रहेंगी।</string>
+    <string name="delete_body">“%1$s” इस टैबलेट से हटा दिया जाएगा। इसे वापस नहीं किया जा सकता।</string>
     <string name="open_error_title">खोला नहीं जा सका</string>
     <string name="open_error_body">फ़ाइल खराब लगती है। उसे हटाया नहीं गया है।</string>
 
@@ -69,24 +69,16 @@
     <string name="language_system">सिस्टम डिफ़ॉल्ट</string>
     <string name="account">खाता</string>
     <string name="welcome_title">StudioPaint में आपका स्वागत है</string>
-    <string name="welcome_text">अपने चित्र Google Drive के साथ सिंक करने के लिए Google से साइन इन करें, या ऐप को केवल इसी टैबलेट पर इस्तेमाल करें।</string>
+    <string name="welcome_text">इस टैबलेट पर अपनी प्रोफ़ाइल रखने के लिए Google से साइन इन करें, या बिना खाते के ऐप इस्तेमाल करें।</string>
     <string name="sign_in_google">Google से साइन इन करें</string>
     <string name="use_local">खाते के बिना जारी रखें</string>
     <string name="account_local">केवल यह टैबलेट</string>
     <string name="signed_in_as">%1$s के रूप में साइन इन</string>
     <string name="sign_out">साइन आउट करें</string>
-    <string name="sync_now">Google Drive से सिंक करें</string>
-    <string name="sync_short">सिंक</string>
-    <string name="syncing">सिंक हो रहा है…</string>
-    <string name="sync_done">सिंक पूरा: %1$d अपलोड, %2$d डाउनलोड</string>
-    <string name="sync_failed">सिंक विफल रहा। %1$s</string>
-    <string name="last_sync_fmt">पिछला सिंक: %1$s</string>
-    <string name="never_synced">अभी तक सिंक नहीं हुआ</string>
-    <string name="sync_note">चित्र आपके Drive के “StudioPaint” फ़ोल्डर में रखे जाते हैं। ऐप केवल वही फ़ाइलें देख सकता है जो उसने खुद बनाई हैं।</string>
-    <string name="err_setup">इस बिल्ड में Google साइन-इन सेट अप नहीं है। docs/GOOGLE-DRIVE-SETUP.md देखें।</string>
+    <string name="err_setup">इस संस्करण में Google साइन-इन सेट नहीं है। docs/GOOGLE-SIGNIN-SETUP.md देखें।</string>
     <string name="err_play">इस डिवाइस पर Google Play services उपलब्ध नहीं हैं।</string>
     <string name="err_cancelled">साइन-इन रद्द कर दिया गया।</string>
-    <string name="err_network">Google Drive से कनेक्शन नहीं है।</string>
+    <string name="err_network">Google से कनेक्शन नहीं है।</string>
     <string name="err_other">अनपेक्षित त्रुटि: %1$s</string>
     <string name="gate_title">केवल वयस्कों के लिए</string>
     <string name="gate_body">जारी रखने के लिए हल करें: %1$d × %2$d = ?</string>
@@ -97,4 +89,6 @@
     <string name="latency_fmt">पेन विलंब (इनपुट से ड्रॉइंग तक): मध्यिका %1$d ms, 95वाँ प्रतिशतक %2$d ms, %3$d नमूने</string>
     <string name="latency_none">पेन से चित्र बनाएँ, फिर विलंब देखने के लिए सेटिंग फिर से खोलें।</string>
     <string name="latency_reset">आँकड़े रीसेट करें</string>
+    <string name="signin_failed">साइन-इन विफल रहा। %1$s</string>
+    <string name="signing_in">साइन इन हो रहा है…</string>
 </resources>

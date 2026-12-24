@@ -24,15 +24,12 @@ import androidx.compose.ui.unit.dp
 import app.studiopaint.account.AccountController
 import app.studiopaint.ui.theme.LocalSpColors
 import app.studiopaint.ui.theme.LocalSpDims
-import java.text.DateFormat
-import java.util.Date
 
 @Composable
-fun syncStatusText(s: AccountController.Status): String? = when (s) {
+fun accountStatusText(s: AccountController.Status): String? = when (s) {
     AccountController.Status.Idle -> null
-    AccountController.Status.Working -> stringResource(R.string.syncing)
-    is AccountController.Status.Done -> stringResource(R.string.sync_done, s.uploaded, s.downloaded)
-    is AccountController.Status.Failed -> stringResource(R.string.sync_failed, when (s.kind) {
+    AccountController.Status.Working -> stringResource(R.string.signing_in)
+    is AccountController.Status.Failed -> stringResource(R.string.signin_failed, when (s.kind) {
         AccountController.ErrorKind.SETUP -> stringResource(R.string.err_setup)
         AccountController.ErrorKind.PLAY -> stringResource(R.string.err_play)
         AccountController.ErrorKind.CANCELLED -> stringResource(R.string.err_cancelled)
@@ -62,7 +59,7 @@ fun WelcomeScreen(account: AccountController, onLanguage: (String?) -> Unit) {
             OutlinedButton(onClick = { account.useLocal() }, modifier = Modifier.fillMaxWidth().heightIn(min = d.minTarget)) {
                 Text(stringResource(R.string.use_local))
             }
-            syncStatusText(account.status)?.let { Text(it, color = c.textMuted) }
+            accountStatusText(account.status)?.let { Text(it, color = c.textMuted) }
             OutlinedButton(onClick = { showLang = true }, modifier = Modifier.fillMaxWidth().heightIn(min = d.minTarget)) {
                 Text(stringResource(R.string.language))
             }
@@ -111,19 +108,12 @@ fun SettingsDialog(account: AccountController, onLanguage: (String?) -> Unit, on
                 if (google) {
                     Text(stringResource(R.string.signed_in_as, u!!.displayName.ifBlank { u.email }))
                     if (u.displayName.isNotBlank() && u.email.isNotBlank()) Text(u.email, color = c.textMuted)
-                    Text(
-                        if (u.lastSyncAt > 0) stringResource(R.string.last_sync_fmt,
-                            DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(u.lastSyncAt)))
-                        else stringResource(R.string.never_synced), color = c.textMuted)
-                    Button(onClick = { account.sync() }, enabled = account.status != AccountController.Status.Working,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = d.minTarget)) { Text(stringResource(R.string.sync_now)) }
-                    Text(stringResource(R.string.sync_note), color = c.textMuted, style = MaterialTheme.typography.bodySmall)
                 } else {
                     Text(stringResource(R.string.account_local), color = c.textMuted)
                     Button(onClick = { account.signInGoogle() }, enabled = account.status != AccountController.Status.Working,
                         modifier = Modifier.fillMaxWidth().heightIn(min = d.minTarget)) { Text(stringResource(R.string.sign_in_google)) }
                 }
-                syncStatusText(account.status)?.let { Text(it, color = c.text) }
+                accountStatusText(account.status)?.let { Text(it, color = c.text) }
                 OutlinedButton(onClick = { account.signOut(); onClose() },
                     modifier = Modifier.fillMaxWidth().heightIn(min = d.minTarget)) { Text(stringResource(R.string.sign_out)) }
                 Spacer(Modifier.height(4.dp))

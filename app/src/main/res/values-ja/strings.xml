@@ -21,7 +21,7 @@
     <string name="done">完了</string>
     <string name="continue_label">続ける</string>
     <string name="delete_title">この作品を削除しますか？</string>
-    <string name="delete_body">「%1$s」をこのタブレットから削除します。元に戻せません。Google ドライブのコピーは残ります。</string>
+    <string name="delete_body">「%1$s」をこのタブレットから削除します。元に戻せません。</string>
     <string name="open_error_title">開けませんでした</string>
     <string name="open_error_body">ファイルが壊れているようです。削除はされていません。</string>
 
@@ -69,24 +69,16 @@
     <string name="language_system">システムの設定に従う</string>
     <string name="account">アカウント</string>
     <string name="welcome_title">StudioPaint へようこそ</string>
-    <string name="welcome_text">Google でログインすると作品を Google ドライブと同期できます。このタブレットだけで使うこともできます。</string>
+    <string name="welcome_text">Google でログインすると、このタブレットにプロフィールを保存できます。アカウントなしでも使えます。</string>
     <string name="sign_in_google">Google でログイン</string>
     <string name="use_local">アカウントなしで続ける</string>
     <string name="account_local">このタブレットのみ</string>
     <string name="signed_in_as">%1$s としてログイン中</string>
     <string name="sign_out">ログアウト</string>
-    <string name="sync_now">Google ドライブと同期</string>
-    <string name="sync_short">同期</string>
-    <string name="syncing">同期中…</string>
-    <string name="sync_done">同期完了：アップロード %1$d 件、ダウンロード %2$d 件</string>
-    <string name="sync_failed">同期に失敗しました。%1$s</string>
-    <string name="last_sync_fmt">前回の同期：%1$s</string>
-    <string name="never_synced">まだ同期していません</string>
-    <string name="sync_note">作品はドライブの「StudioPaint」フォルダに保存されます。アプリが見られるのは、アプリ自身が作成したファイルだけです。</string>
-    <string name="err_setup">このビルドでは Google ログインが設定されていません。docs/GOOGLE-DRIVE-SETUP.md を参照してください。</string>
+    <string name="err_setup">このビルドでは Google ログインが設定されていません。docs/GOOGLE-SIGNIN-SETUP.md を参照してください。</string>
     <string name="err_play">このデバイスでは Google Play 開発者サービスを利用できません。</string>
     <string name="err_cancelled">ログインがキャンセルされました。</string>
-    <string name="err_network">Google ドライブに接続できません。</string>
+    <string name="err_network">Google に接続できません。</string>
     <string name="err_other">予期しないエラー：%1$s</string>
     <string name="gate_title">大人専用</string>
     <string name="gate_body">続けるには計算してください：%1$d × %2$d = ?</string>
@@ -97,4 +89,6 @@
     <string name="latency_fmt">ペンの遅延（入力から描画まで）：中央値 %1$d ms、95パーセンタイル %2$d ms、サンプル %3$d 件</string>
     <string name="latency_none">ペンで描いてから、もう一度設定を開くと遅延を確認できます。</string>
     <string name="latency_reset">統計をリセット</string>
+    <string name="signin_failed">ログインに失敗しました。%1$s</string>
+    <string name="signing_in">ログイン中…</string>
 </resources>

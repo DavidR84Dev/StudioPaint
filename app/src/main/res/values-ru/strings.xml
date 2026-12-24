@@ -21,7 +21,7 @@
     <string name="done">Готово</string>
     <string name="continue_label">Продолжить</string>
     <string name="delete_title">Удалить этот рисунок?</string>
-    <string name="delete_body">«%1$s» будет удалён с этого планшета. Это нельзя отменить. Копии в Google Диске сохранятся.</string>
+    <string name="delete_body">«%1$s» будет удалён с этого планшета. Это нельзя отменить.</string>
     <string name="open_error_title">Не удалось открыть</string>
     <string name="open_error_body">Файл выглядит повреждённым. Он не был удалён.</string>
 
@@ -69,24 +69,16 @@
     <string name="language_system">Как в системе</string>
     <string name="account">Аккаунт</string>
     <string name="welcome_title">Добро пожаловать в StudioPaint</string>
-    <string name="welcome_text">Войдите через Google, чтобы синхронизировать рисунки с Google Диском, или используйте приложение только на этом планшете.</string>
+    <string name="welcome_text">Войдите через Google, чтобы сохранить профиль на этом планшете, или пользуйтесь приложением без аккаунта.</string>
     <string name="sign_in_google">Войти через Google</string>
     <string name="use_local">Продолжить без аккаунта</string>
     <string name="account_local">Только этот планшет</string>
     <string name="signed_in_as">Вы вошли как %1$s</string>
     <string name="sign_out">Выйти</string>
-    <string name="sync_now">Синхронизировать с Google Диском</string>
-    <string name="sync_short">Синхр.</string>
-    <string name="syncing">Синхронизация…</string>
-    <string name="sync_done">Синхронизировано: загружено %1$d, скачано %2$d</string>
-    <string name="sync_failed">Не удалось синхронизировать. %1$s</string>
-    <string name="last_sync_fmt">Последняя синхронизация: %1$s</string>
-    <string name="never_synced">Ещё не синхронизировано</string>
-    <string name="sync_note">Рисунки хранятся в папке «StudioPaint» на вашем Диске. Приложение видит только файлы, которые создало само.</string>
-    <string name="err_setup">Вход через Google не настроен в этой сборке. Следуйте docs/GOOGLE-DRIVE-SETUP.md.</string>
+    <string name="err_setup">Вход через Google не настроен в этой сборке. См. docs/GOOGLE-SIGNIN-SETUP.md.</string>
     <string name="err_play">Сервисы Google Play недоступны на этом устройстве.</string>
     <string name="err_cancelled">Вход отменён.</string>
-    <string name="err_network">Нет соединения с Google Диском.</string>
+    <string name="err_network">Нет соединения с Google.</string>
     <string name="err_other">Непредвиденная ошибка: %1$s</string>
     <string name="gate_title">Только для взрослых</string>
     <string name="gate_body">Чтобы продолжить, решите: %1$d × %2$d = ?</string>
@@ -97,4 +89,6 @@
     <string name="latency_fmt">Задержка пера (от ввода до отрисовки): медиана %1$d мс, 95-й процентиль %2$d мс, образцов: %3$d</string>
     <string name="latency_none">Порисуйте пером и снова откройте настройки, чтобы увидеть задержку.</string>
     <string name="latency_reset">Сбросить статистику</string>
+    <string name="signin_failed">Не удалось войти. %1$s</string>
+    <string name="signing_in">Вход…</string>
 </resources>

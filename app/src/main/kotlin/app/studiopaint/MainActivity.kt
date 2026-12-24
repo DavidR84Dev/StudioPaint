@@ -9,7 +9,6 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
-import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.res.stringResource
 import app.studiopaint.account.AccountController
@@ -61,11 +60,11 @@ class MainActivity : ComponentActivity() {
             }
             val prefs = getSharedPreferences("prefs", MODE_PRIVATE)
             val store = remember { ProjectStore(applicationContext) }
-            val account = remember { AccountController(this@MainActivity, AccountDb(applicationContext), store) }
-            val authLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { r ->
-                account.onAuthResult(r.resultCode, r.data)
+            val account = remember { AccountController(this@MainActivity, AccountDb(applicationContext)) }
+            val authLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+                account.onSignInResult(r.data)
             }
-            account.launch = { sender -> authLauncher.launch(IntentSenderRequest.Builder(sender).build()) }
+            account.launch = { intent -> authLauncher.launch(intent) }
             val setLanguage: (String?) -> Unit = { tag -> LocaleHelper.save(this@MainActivity, tag); recreate() }
             var mode by remember {
                 mutableStateOf(prefs.getString("mode", null)?.let { runCatching { Mode.valueOf(it) }.getOrNull() })

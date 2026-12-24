@@ -21,7 +21,7 @@
     <string name="done">Concluído</string>
     <string name="continue_label">Continuar</string>
     <string name="delete_title">Excluir este desenho?</string>
-    <string name="delete_body">“%1$s” será removido deste tablet. Não é possível desfazer. As cópias no Google Drive são mantidas.</string>
+    <string name="delete_body">“%1$s” será removido deste tablet. Não é possível desfazer.</string>
     <string name="open_error_title">Não foi possível abrir</string>
     <string name="open_error_body">O arquivo parece danificado. Ele não foi excluído.</string>
 
@@ -69,24 +69,16 @@
     <string name="language_system">Padrão do sistema</string>
     <string name="account">Conta</string>
     <string name="welcome_title">Bem-vindo ao StudioPaint</string>
-    <string name="welcome_text">Entre com o Google para sincronizar seus desenhos com o Google Drive, ou use o app somente neste tablet.</string>
+    <string name="welcome_text">Entre com o Google para ter seu perfil neste tablet, ou use o app sem conta.</string>
     <string name="sign_in_google">Entrar com o Google</string>
     <string name="use_local">Continuar sem conta</string>
     <string name="account_local">Somente neste tablet</string>
     <string name="signed_in_as">Conectado como %1$s</string>
     <string name="sign_out">Sair</string>
-    <string name="sync_now">Sincronizar com o Google Drive</string>
-    <string name="sync_short">Sincronizar</string>
-    <string name="syncing">Sincronizando…</string>
-    <string name="sync_done">Sincronizado: %1$d enviados, %2$d baixados</string>
-    <string name="sync_failed">A sincronização falhou. %1$s</string>
-    <string name="last_sync_fmt">Última sincronização: %1$s</string>
-    <string name="never_synced">Ainda não sincronizado</string>
-    <string name="sync_note">Os desenhos ficam em uma pasta “StudioPaint” no seu Drive. O app só vê os arquivos que ele mesmo criou.</string>
-    <string name="err_setup">O login do Google não está configurado nesta versão. Siga docs/GOOGLE-DRIVE-SETUP.md.</string>
+    <string name="err_setup">O login do Google não está configurado nesta versão. Siga docs/GOOGLE-SIGNIN-SETUP.md.</string>
     <string name="err_play">Os serviços do Google Play não estão disponíveis neste dispositivo.</string>
     <string name="err_cancelled">O login foi cancelado.</string>
-    <string name="err_network">Sem conexão com o Google Drive.</string>
+    <string name="err_network">Sem conexão com o Google.</string>
     <string name="err_other">Erro inesperado: %1$s</string>
     <string name="gate_title">Somente para adultos</string>
     <string name="gate_body">Para continuar, resolva: %1$d × %2$d = ?</string>
@@ -97,4 +89,6 @@
     <string name="latency_fmt">Latência da caneta (da entrada ao desenho): mediana %1$d ms, p95 %2$d ms, %3$d amostras</string>
     <string name="latency_none">Desenhe com a caneta e abra as Configurações de novo para ver a latência.</string>
     <string name="latency_reset">Zerar estatísticas</string>
+    <string name="signin_failed">Falha no login. %1$s</string>
+    <string name="signing_in">Entrando…</string>
 </resources>

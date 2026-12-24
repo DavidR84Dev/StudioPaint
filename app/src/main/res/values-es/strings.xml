@@ -21,7 +21,7 @@
     <string name="done">Listo</string>
     <string name="continue_label">Continuar</string>
     <string name="delete_title">¿Borrar este dibujo?</string>
-    <string name="delete_body">«%1$s» se quitará de esta tablet. No se puede deshacer. Las copias en Google Drive se conservan.</string>
+    <string name="delete_body">«%1$s» se quitará de esta tablet. No se puede deshacer.</string>
     <string name="open_error_title">No se pudo abrir</string>
     <string name="open_error_body">El archivo parece dañado. No se ha borrado.</string>
 
@@ -69,24 +69,16 @@
     <string name="language_system">Predeterminado del sistema</string>
     <string name="account">Cuenta</string>
     <string name="welcome_title">Bienvenido a StudioPaint</string>
-    <string name="welcome_text">Inicia sesión con Google para sincronizar tus dibujos con Google Drive, o usa la app solo en esta tablet.</string>
+    <string name="welcome_text">Inicia sesión con Google para tener tu perfil en esta tablet, o usa la app sin cuenta.</string>
     <string name="sign_in_google">Iniciar sesión con Google</string>
     <string name="use_local">Continuar sin cuenta</string>
     <string name="account_local">Solo en esta tablet</string>
     <string name="signed_in_as">Sesión iniciada como %1$s</string>
     <string name="sign_out">Cerrar sesión</string>
-    <string name="sync_now">Sincronizar con Google Drive</string>
-    <string name="sync_short">Sincronizar</string>
-    <string name="syncing">Sincronizando…</string>
-    <string name="sync_done">Sincronizado: %1$d subidos, %2$d descargados</string>
-    <string name="sync_failed">La sincronización falló. %1$s</string>
-    <string name="last_sync_fmt">Última sincronización: %1$s</string>
-    <string name="never_synced">Aún sin sincronizar</string>
-    <string name="sync_note">Los dibujos se guardan en una carpeta «StudioPaint» de tu Drive. La app solo ve los archivos que ella misma crea.</string>
-    <string name="err_setup">El inicio de sesión de Google no está configurado en esta versión. Sigue docs/GOOGLE-DRIVE-SETUP.md.</string>
+    <string name="err_setup">El inicio de sesión de Google no está configurado en esta versión. Sigue docs/GOOGLE-SIGNIN-SETUP.md.</string>
     <string name="err_play">Los servicios de Google Play no están disponibles en este dispositivo.</string>
     <string name="err_cancelled">Se canceló el inicio de sesión.</string>
-    <string name="err_network">No hay conexión con Google Drive.</string>
+    <string name="err_network">No hay conexión con Google.</string>
     <string name="err_other">Error inesperado: %1$s</string>
     <string name="gate_title">Solo para adultos</string>
     <string name="gate_body">Para continuar, resuelve: %1$d × %2$d = ?</string>
@@ -97,4 +89,6 @@
     <string name="latency_fmt">Latencia del lápiz (de la entrada al dibujo): mediana %1$d ms, p95 %2$d ms, %3$d muestras</string>
     <string name="latency_none">Dibuja con el lápiz y vuelve a abrir Ajustes para ver la latencia.</string>
     <string name="latency_reset">Reiniciar estadísticas</string>
+    <string name="signin_failed">El inicio de sesión falló. %1$s</string>
+    <string name="signing_in">Iniciando sesión…</string>
 </resources>

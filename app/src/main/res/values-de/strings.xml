@@ -21,7 +21,7 @@
     <string name="done">Fertig</string>
     <string name="continue_label">Weiter</string>
     <string name="delete_title">Diese Zeichnung löschen?</string>
-    <string name="delete_body">„%1$s“ wird von diesem Tablet entfernt. Das lässt sich nicht rückgängig machen. Kopien in Google Drive bleiben erhalten.</string>
+    <string name="delete_body">„%1$s“ wird von diesem Tablet entfernt. Das lässt sich nicht rückgängig machen.</string>
     <string name="open_error_title">Öffnen nicht möglich</string>
     <string name="open_error_body">Die Datei scheint beschädigt zu sein. Sie wurde nicht gelöscht.</string>
 
@@ -69,24 +69,16 @@
     <string name="language_system">Systemstandard</string>
     <string name="account">Konto</string>
     <string name="welcome_title">Willkommen bei StudioPaint</string>
-    <string name="welcome_text">Melde dich mit Google an, um deine Zeichnungen mit Google Drive zu synchronisieren, oder nutze die App nur auf diesem Tablet.</string>
+    <string name="welcome_text">Melde dich mit Google an, um dein Profil auf diesem Tablet zu behalten, oder nutze die App ohne Konto.</string>
     <string name="sign_in_google">Mit Google anmelden</string>
     <string name="use_local">Ohne Konto fortfahren</string>
     <string name="account_local">Nur dieses Tablet</string>
     <string name="signed_in_as">Angemeldet als %1$s</string>
     <string name="sign_out">Abmelden</string>
-    <string name="sync_now">Mit Google Drive synchronisieren</string>
-    <string name="sync_short">Sync</string>
-    <string name="syncing">Synchronisiere…</string>
-    <string name="sync_done">Synchronisiert: %1$d hochgeladen, %2$d heruntergeladen</string>
-    <string name="sync_failed">Synchronisierung fehlgeschlagen. %1$s</string>
-    <string name="last_sync_fmt">Letzte Synchronisierung: %1$s</string>
-    <string name="never_synced">Noch nicht synchronisiert</string>
-    <string name="sync_note">Die Zeichnungen liegen in einem Ordner „StudioPaint“ in deinem Drive. Die App sieht nur Dateien, die sie selbst erstellt hat.</string>
-    <string name="err_setup">Die Google-Anmeldung ist in dieser Version nicht eingerichtet. Folge docs/GOOGLE-DRIVE-SETUP.md.</string>
+    <string name="err_setup">Die Google-Anmeldung ist in dieser Version nicht eingerichtet. Folge docs/GOOGLE-SIGNIN-SETUP.md.</string>
     <string name="err_play">Google Play-Dienste sind auf diesem Gerät nicht verfügbar.</string>
     <string name="err_cancelled">Die Anmeldung wurde abgebrochen.</string>
-    <string name="err_network">Keine Verbindung zu Google Drive.</string>
+    <string name="err_network">Keine Verbindung zu Google.</string>
     <string name="err_other">Unerwarteter Fehler: %1$s</string>
     <string name="gate_title">Nur für Erwachsene</string>
     <string name="gate_body">Löse zum Fortfahren: %1$d × %2$d = ?</string>
@@ -97,4 +89,6 @@
     <string name="latency_fmt">Stiftlatenz (Eingabe bis Zeichnung): Median %1$d ms, 95. Perzentil %2$d ms, %3$d Messwerte</string>
     <string name="latency_none">Zeichne mit dem Stift und öffne die Einstellungen erneut, um die Latenz zu sehen.</string>
     <string name="latency_reset">Statistik zurücksetzen</string>
+    <string name="signin_failed">Anmeldung fehlgeschlagen. %1$s</string>
+    <string name="signing_in">Anmeldung läuft…</string>
 </resources>

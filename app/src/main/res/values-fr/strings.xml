@@ -21,7 +21,7 @@
     <string name="done">Terminé</string>
     <string name="continue_label">Continuer</string>
     <string name="delete_title">Supprimer ce dessin ?</string>
-    <string name="delete_body">« %1$s » sera retiré de cette tablette. Impossible d’annuler. Les copies dans Google Drive sont conservées.</string>
+    <string name="delete_body">« %1$s » sera retiré de cette tablette. Impossible d’annuler.</string>
     <string name="open_error_title">Ouverture impossible</string>
     <string name="open_error_body">Le fichier semble endommagé. Il n’a pas été supprimé.</string>
 
@@ -69,24 +69,16 @@
     <string name="language_system">Par défaut du système</string>
     <string name="account">Compte</string>
     <string name="welcome_title">Bienvenue dans StudioPaint</string>
-    <string name="welcome_text">Connectez-vous avec Google pour synchroniser vos dessins avec Google Drive, ou utilisez l’application uniquement sur cette tablette.</string>
+    <string name="welcome_text">Connectez-vous avec Google pour garder votre profil sur cette tablette, ou utilisez l’app sans compte.</string>
     <string name="sign_in_google">Se connecter avec Google</string>
     <string name="use_local">Continuer sans compte</string>
     <string name="account_local">Cette tablette uniquement</string>
     <string name="signed_in_as">Connecté en tant que %1$s</string>
     <string name="sign_out">Se déconnecter</string>
-    <string name="sync_now">Synchroniser avec Google Drive</string>
-    <string name="sync_short">Synchroniser</string>
-    <string name="syncing">Synchronisation…</string>
-    <string name="sync_done">Synchronisé : %1$d envoyés, %2$d téléchargés</string>
-    <string name="sync_failed">Échec de la synchronisation. %1$s</string>
-    <string name="last_sync_fmt">Dernière synchronisation : %1$s</string>
-    <string name="never_synced">Pas encore synchronisé</string>
-    <string name="sync_note">Les dessins sont rangés dans un dossier « StudioPaint » de votre Drive. L’application ne voit que les fichiers qu’elle a créés.</string>
-    <string name="err_setup">La connexion Google n’est pas configurée dans cette version. Suivez docs/GOOGLE-DRIVE-SETUP.md.</string>
+    <string name="err_setup">La connexion Google n’est pas configurée dans cette version. Suivez docs/GOOGLE-SIGNIN-SETUP.md.</string>
     <string name="err_play">Les services Google Play ne sont pas disponibles sur cet appareil.</string>
     <string name="err_cancelled">La connexion a été annulée.</string>
-    <string name="err_network">Pas de connexion à Google Drive.</string>
+    <string name="err_network">Pas de connexion à Google.</string>
     <string name="err_other">Erreur inattendue : %1$s</string>
     <string name="gate_title">Réservé aux adultes</string>
     <string name="gate_body">Pour continuer, résolvez : %1$d × %2$d = ?</string>
@@ -97,4 +89,6 @@
     <string name="latency_fmt">Latence du stylet (de l’entrée au tracé) : médiane %1$d ms, p95 %2$d ms, %3$d échantillons</string>
     <string name="latency_none">Dessinez avec le stylet, puis rouvrez les Paramètres pour voir la latence.</string>
     <string name="latency_reset">Réinitialiser les statistiques</string>
+    <string name="signin_failed">Échec de la connexion. %1$s</string>
+    <string name="signing_in">Connexion…</string>
 </resources>
