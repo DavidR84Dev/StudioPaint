@@ -93,4 +93,6 @@
     <string name="signing_in">正在登录…</string>
     <string name="size_title">画布大小</string>
     <string name="size_screen">屏幕大小</string>
+    <string name="rename">重命名</string>
+    <string name="rename_title">重命名绘图</string>
 </resources>

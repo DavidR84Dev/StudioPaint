@@ -47,6 +47,8 @@ fun GalleryScreen(
     var toDelete by remember { mutableStateOf<ProjectStore.Info?>(null) }
     var loadError by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
+    var toRename by remember { mutableStateOf<ProjectStore.Info?>(null) }
+    var newName by remember { mutableStateOf("") }
     var pickSize by remember { mutableStateOf(false) }
     fun newDrawing(size: Int) {
         val id = store.newId()
@@ -98,12 +100,29 @@ fun GalleryScreen(
                     Text(p.name, color = c.text, maxLines = 1)
                     Text(fmt.format(Date(p.updatedAt)) + if (p.dirty) "  " + stringResource(R.string.recovered) else "", color = c.textMuted,
                         style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
+                    OutlinedButton(onClick = { newName = p.name; toRename = p }, modifier = Modifier.heightIn(min = d.minTarget).fillMaxWidth()) { Text(stringResource(R.string.rename)) }
                     OutlinedButton(onClick = { guard { toDelete = p } }, modifier = Modifier.heightIn(min = d.minTarget).fillMaxWidth()) { Text(stringResource(R.string.delete)) }
                 }
             }
         }
     }
 
+    toRename?.let { p ->
+        AlertDialog(
+            onDismissRequest = { toRename = null },
+            title = { Text(stringResource(R.string.rename_title)) },
+            text = {
+                androidx.compose.material3.OutlinedTextField(value = newName, onValueChange = { newName = it.take(60) }, singleLine = true,
+                    modifier = Modifier.fillMaxWidth())
+            },
+            confirmButton = {
+                Button(enabled = newName.isNotBlank(), onClick = { store.rename(p.id, newName); items = store.list(); toRename = null }) {
+                    Text(stringResource(R.string.ok))
+                }
+            },
+            dismissButton = { OutlinedButton(onClick = { toRename = null }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
     toDelete?.let { p ->
         AlertDialog(
             onDismissRequest = { toDelete = null },

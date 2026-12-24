@@ -95,4 +95,6 @@
     <string name="signing_in">Signing in…</string>
     <string name="size_title">Canvas size</string>
     <string name="size_screen">Screen size</string>
+    <string name="rename">Rename</string>
+    <string name="rename_title">Rename drawing</string>
 </resources>

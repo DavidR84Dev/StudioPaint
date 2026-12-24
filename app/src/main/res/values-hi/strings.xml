@@ -93,4 +93,6 @@
     <string name="signing_in">साइन इन हो रहा है…</string>
     <string name="size_title">कैनवास का आकार</string>
     <string name="size_screen">स्क्रीन के बराबर</string>
+    <string name="rename">नाम बदलें</string>
+    <string name="rename_title">चित्र का नाम बदलें</string>
 </resources>

@@ -172,5 +172,31 @@ class ProjectStore(ctx: Context) {
         }
     }.getOrNull()
 
+    /** Changes only the name in the manifest; every other entry is copied byte for byte. Runs after any pending save. */
+    fun rename(id: String, newName: String): Boolean = io.submit<Boolean> {
+        val name = newName.trim().take(60)
+        if (name.isEmpty()) return@submit false
+        val src = file(id)
+        val tmp = File(dir, "$id.rn")
+        val ok = runCatching {
+            ZipFile(src).use { zin ->
+                ZipOutputStream(BufferedOutputStream(FileOutputStream(tmp))).use { out ->
+                    out.setLevel(1)
+                    for (e in zin.entries()) {
+                        out.putNextEntry(ZipEntry(e.name))
+                        if (e.name == "manifest.json") {
+                            val m = JSONObject(zin.getInputStream(e).bufferedReader().readText()).put("name", name)
+                            out.write(m.toString().toByteArray())
+                        } else zin.getInputStream(e).use { it.copyTo(out) }
+                        out.closeEntry()
+                    }
+                }
+            }
+        }.isSuccess
+        if (ok && !tmp.renameTo(src)) { src.delete(); tmp.renameTo(src) }
+        if (!ok) tmp.delete()
+        ok
+    }.get()
+
     fun delete(id: String) { release(id); io.submit { file(id).delete() }.get() }
 }

@@ -93,4 +93,6 @@
     <string name="signing_in">ログイン中…</string>
     <string name="size_title">キャンバスサイズ</string>
     <string name="size_screen">画面サイズ</string>
+    <string name="rename">名前を変更</string>
+    <string name="rename_title">絵の名前を変更</string>
 </resources>

@@ -93,4 +93,6 @@
     <string name="signing_in">Entrando…</string>
     <string name="size_title">Tamanho da tela</string>
     <string name="size_screen">Tamanho da tela do aparelho</string>
+    <string name="rename">Renomear</string>
+    <string name="rename_title">Renomear desenho</string>
 </resources>

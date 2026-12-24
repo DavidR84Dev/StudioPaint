@@ -93,4 +93,6 @@
     <string name="signing_in">Connexion…</string>
     <string name="size_title">Taille du canevas</string>
     <string name="size_screen">Taille de l’écran</string>
+    <string name="rename">Renommer</string>
+    <string name="rename_title">Renommer le dessin</string>
 </resources>

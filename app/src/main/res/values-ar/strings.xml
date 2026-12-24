@@ -93,4 +93,6 @@
     <string name="signing_in">جارٍ تسجيل الدخول…</string>
     <string name="size_title">حجم اللوحة</string>
     <string name="size_screen">حجم الشاشة</string>
+    <string name="rename">إعادة تسمية</string>
+    <string name="rename_title">إعادة تسمية الرسم</string>
 </resources>

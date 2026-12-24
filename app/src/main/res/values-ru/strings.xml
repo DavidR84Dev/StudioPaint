@@ -93,4 +93,6 @@
     <string name="signing_in">Вход…</string>
     <string name="size_title">Размер холста</string>
     <string name="size_screen">Размер экрана</string>
+    <string name="rename">Переименовать</string>
+    <string name="rename_title">Переименовать рисунок</string>
 </resources>

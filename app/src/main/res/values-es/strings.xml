@@ -93,4 +93,6 @@
     <string name="signing_in">Iniciando sesión…</string>
     <string name="size_title">Tamaño del lienzo</string>
     <string name="size_screen">Tamaño de pantalla</string>
+    <string name="rename">Renombrar</string>
+    <string name="rename_title">Renombrar dibujo</string>
 </resources>

@@ -93,4 +93,6 @@
     <string name="signing_in">Anmeldung läuft…</string>
     <string name="size_title">Leinwandgröße</string>
     <string name="size_screen">Bildschirmgröße</string>
+    <string name="rename">Umbenennen</string>
+    <string name="rename_title">Zeichnung umbenennen</string>
 </resources>

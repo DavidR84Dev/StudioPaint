@@ -10,8 +10,8 @@ android {
         applicationId = "app.studiopaint"
         minSdk = 29
         targetSdk = 34
-        versionCode = 13
-        versionName = "0.8.0"
+        versionCode = 14
+        versionName = "0.8.1"
     }
     // A fixed debug key (keystore/studiopaint-debug.p12, public on purpose) keeps the signature, and so the
     // Google OAuth SHA-1, the same across CI builds. Falls back to the machine default if the file is absent.
