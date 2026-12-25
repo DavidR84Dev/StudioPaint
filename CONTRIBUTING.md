@@ -6,4 +6,4 @@
 - Cada archivo fuente lleva `// SPDX-License-Identifier: GPL-3.0-or-later`.
 - Dependencias: solo compatibles con GPL-3.0 (Apache-2.0, MIT, BSD). Nada de SDKs propietarios, anuncios, analítica ni servicios en la nube obligatorios.
 - Recursos (íconos, pinceles, plantillas, maniquí): originales o CC0/CC-BY, con la fuente anotada. No se copia nada de otras aplicaciones.
-- Colores y medidas salen de `replica/design/tokens*.json`; no pongas valores sueltos en los componentes.
+- Colores y medidas salen de `ui/theme/Tokens.kt`; no pongas valores sueltos en los componentes.

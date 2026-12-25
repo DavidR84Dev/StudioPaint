@@ -1,6 +1,6 @@
 # Plan de iteraciones (MVP a v1.0)
 
-Estado de cada hito: ver `replica/features.csv` (columna `clone`) y `replica/build-log.md`.
+Estado de cada hito: ver las versiones publicadas en [Releases](https://github.com/DavidR84Dev/StudioPaint/releases).
 "Adultos" = modo Estudio. "Niños" = modo Creativo.
 
 ## M0: corte vertical (versión 0.1.0, hecho salvo validación en tablet)
