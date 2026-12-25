@@ -129,6 +129,10 @@ fun SettingsDialog(account: AccountController, onLanguage: (String?) -> Unit, on
                     Text(stringResource(R.string.latency_fmt, ls.percentile(50), ls.percentile(95), ls.count()), color = c.textMuted,
                         style = MaterialTheme.typography.bodySmall)
                 else Text(stringResource(R.string.latency_none), color = c.textMuted, style = MaterialTheme.typography.bodySmall)
+                val ctx = androidx.compose.ui.platform.LocalContext.current
+                OutlinedButton(onClick = { shareDiagnostics(ctx) }, modifier = Modifier.fillMaxWidth().heightIn(min = d.minTarget)) {
+                    Text(stringResource(R.string.share_diag))
+                }
                 OutlinedButton(onClick = { ls.clear(); tick++ }, modifier = Modifier.fillMaxWidth().heightIn(min = d.minTarget)) {
                     Text(stringResource(R.string.latency_reset))
                 }
@@ -137,4 +141,22 @@ fun SettingsDialog(account: AccountController, onLanguage: (String?) -> Unit, on
         confirmButton = { OutlinedButton(onClick = onClose) { Text(stringResource(R.string.close)) } },
     )
     if (showLang) LanguageDialog(onLanguage) { showLang = false }
+}
+
+/** Shares a plain-text report (version, device, pen latency) through Android's share sheet. No personal data is included. */
+fun shareDiagnostics(ctx: android.content.Context) {
+    val ls = app.studiopaint.input.LatencyStats.global
+    val ver = runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "?"
+    val text = buildString {
+        appendLine("StudioPaint $ver")
+        appendLine("Android ${android.os.Build.VERSION.SDK_INT}, ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}")
+        val dm = ctx.resources.displayMetrics
+        appendLine("Screen ${dm.widthPixels}x${dm.heightPixels} px, density ${dm.density}")
+        if (ls.count() > 0) appendLine("Pen latency (software side): median ${ls.percentile(50)} ms, p95 ${ls.percentile(95)} ms, ${ls.count()} samples")
+        else appendLine("Pen latency: no samples yet")
+    }
+    val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+        type = "text/plain"; putExtra(android.content.Intent.EXTRA_SUBJECT, "StudioPaint diagnostics"); putExtra(android.content.Intent.EXTRA_TEXT, text)
+    }
+    ctx.startActivity(android.content.Intent.createChooser(send, null).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
 }

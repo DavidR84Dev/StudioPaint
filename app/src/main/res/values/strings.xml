@@ -97,4 +97,8 @@
     <string name="size_screen">Screen size</string>
     <string name="rename">Rename</string>
     <string name="rename_title">Rename drawing</string>
+    <string name="export_title">Export</string>
+    <string name="export_where">Saved to the Pictures/StudioPaint folder. Open it from your Gallery or Photos app.</string>
+    <string name="export_failed">Could not save the image.</string>
+    <string name="share_diag">Share diagnostics</string>
 </resources>

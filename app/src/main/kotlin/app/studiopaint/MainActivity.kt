@@ -78,7 +78,10 @@ class MainActivity : ComponentActivity() {
                     m == null -> ProfileSelector { mode = it; prefs.edit().putString("mode", it.name).apply() }
                     o == null -> GalleryScreen(m, store, account, onOpen = { open = it },
                         onSwitchMode = { mode = null; prefs.edit().remove("mode").apply() }, onLanguage = setLanguage)
-                    else -> DrawingScreen(m, store, o) { open = null }
+                    else -> DrawingScreen(m, store, o, onSwitchMode = {
+                        val n = if (m == Mode.KIDS) Mode.STUDIO else Mode.KIDS
+                        mode = n; prefs.edit().putString("mode", n.name).apply()
+                    }) { open = null }
                 }
             }
         }
@@ -155,7 +158,7 @@ private val palette = listOf(
 ).map { it.toInt() }
 
 @Composable
-fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onExit: () -> Unit) {
+fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitchMode: () -> Unit, onExit: () -> Unit) {
     val c = LocalSpColors.current
     val d = LocalSpDims.current
     val ctx = LocalContext.current
@@ -167,6 +170,8 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onExit:
     var brush by remember { mutableStateOf(BrushKind.INK) }
     var eraser by remember { mutableStateOf(false) }
     var showPicker by remember { mutableStateOf(false) }
+    var showExport by remember { mutableStateOf(false) }
+    var gateMode by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
     var gateClear by remember { mutableStateOf(false) }
     var spacing by remember { mutableFloatStateOf(0f) }
@@ -201,6 +206,12 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onExit:
                 .verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            // navigation first, so it is always visible without scrolling
+            ToolButton(stringResource(R.string.back), true, d.minTarget) { snap(false)?.let { store.saveBlocking(it) }; store.release(project.id); onExit() }
+            ToolButton(stringResource(R.string.export_title), true, d.minTarget) { showExport = true }
+            ToolButton(stringResource(if (kids) R.string.gallery_mode_creative else R.string.gallery_mode_studio), true, d.minTarget) {
+                if (kids) gateMode = true else onSwitchMode()
+            }
             key(version) {
                 val st = view.state
                 ToolButton(stringResource(R.string.undo), st?.canUndo == true, d.minTarget) { st?.undo(); view.invalidate(); version++ }
@@ -208,9 +219,6 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onExit:
             }
             ToolButton(stringResource(R.string.fit), true, d.minTarget) { view.resetView() }
             ToolButton(stringResource(R.string.clear), true, d.minTarget) { if (kids) gateClear = true else confirmClear = true }
-            ToolButton(stringResource(R.string.export_png), true, d.minTarget) { exportImage(ctx, view, false) }
-            ToolButton(stringResource(R.string.export_jpg), true, d.minTarget) { exportImage(ctx, view, true) }
-            ToolButton(stringResource(R.string.back), true, d.minTarget) { snap(false)?.let { store.saveBlocking(it) }; store.release(project.id); onExit() }
         }
         Box(Modifier.weight(1f).fillMaxHeight().padding(8.dp)) {
             AndroidView(factory = { view }, modifier = Modifier.fillMaxSize().semantics { contentDescription = canvasDesc })
@@ -256,6 +264,8 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onExit:
         }
     }
 
+    if (showExport) ExportDialog({ jpg -> view.state?.let { saveToPictures(ctx, it.flatten(), jpg) } }) { showExport = false }
+    if (gateMode) AdultGate(onPass = { gateMode = false; onSwitchMode() }, onDismiss = { gateMode = false })
     if (showPicker) ColorPickerDialog(color, { color = it; eraser = false }) { showPicker = false }
     if (gateClear) AdultGate(onPass = { gateClear = false; confirmClear = true }, onDismiss = { gateClear = false })
     if (confirmClear) androidx.compose.material3.AlertDialog(
@@ -331,16 +341,40 @@ private fun ToolButton(label: String, enabled: Boolean, minSize: androidx.compos
         contentPadding = PaddingValues(2.dp)) { Text(label, maxLines = 1) }
 }
 
-private fun exportImage(ctx: android.content.Context, view: CanvasView, jpg: Boolean) {
-    val st = view.state ?: return
-    val out = st.flatten()
-    val dir = File(ctx.getExternalFilesDir(null) ?: ctx.filesDir, "exports").apply { mkdirs() }
-    val ext = if (jpg) ".jpg" else ".png"
-    val f = File(dir, "drawing-" + SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date()) + ext)
-    f.outputStream().use {
-        if (jpg) out.compress(Bitmap.CompressFormat.JPEG, 92, it) else out.compress(Bitmap.CompressFormat.PNG, 100, it)
+@Composable
+fun ExportDialog(onExport: (jpg: Boolean) -> Unit, onClose: () -> Unit) {
+    val d = LocalSpDims.current
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(stringResource(R.string.export_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.export_where))
+                Button(onClick = { onExport(false); onClose() }, modifier = Modifier.fillMaxWidth().heightIn(min = d.minTarget)) { Text(stringResource(R.string.export_png)) }
+                Button(onClick = { onExport(true); onClose() }, modifier = Modifier.fillMaxWidth().heightIn(min = d.minTarget)) { Text(stringResource(R.string.export_jpg)) }
+            }
+        },
+        confirmButton = { OutlinedButton(onClick = onClose) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+/** Saves into the shared Pictures/StudioPaint folder (visible in the Gallery / Photos app); no permission needed on Android 10+. */
+fun saveToPictures(ctx: android.content.Context, out: Bitmap, jpg: Boolean) {
+    val name = "StudioPaint-" + SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date()) + if (jpg) ".jpg" else ".png"
+    val values = android.content.ContentValues().apply {
+        put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, name)
+        put(android.provider.MediaStore.Images.Media.MIME_TYPE, if (jpg) "image/jpeg" else "image/png")
+        put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, "Pictures/StudioPaint")
     }
-    Toast.makeText(ctx, ctx.getString(R.string.saved_fmt, f.name), Toast.LENGTH_SHORT).show()
+    val uri = ctx.contentResolver.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+    val ok = uri != null && runCatching {
+        ctx.contentResolver.openOutputStream(uri)!!.use {
+            if (jpg) out.compress(Bitmap.CompressFormat.JPEG, 92, it) else out.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+    }.isSuccess
+    if (!ok && uri != null) ctx.contentResolver.delete(uri, null, null)
+    out.recycle()
+    Toast.makeText(ctx, if (ok) ctx.getString(R.string.saved_fmt, "Pictures/StudioPaint/$name") else ctx.getString(R.string.export_failed), Toast.LENGTH_LONG).show()
 }
 
 @Composable

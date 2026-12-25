@@ -95,4 +95,8 @@
     <string name="size_screen">स्क्रीन के बराबर</string>
     <string name="rename">नाम बदलें</string>
     <string name="rename_title">चित्र का नाम बदलें</string>
+    <string name="export_title">एक्सपोर्ट</string>
+    <string name="export_where">Pictures/StudioPaint फ़ोल्डर में सेव होगा। गैलरी या फ़ोटो ऐप से खोलें।</string>
+    <string name="export_failed">छवि सेव नहीं हो सकी।</string>
+    <string name="share_diag">डायग्नोस्टिक साझा करें</string>
 </resources>

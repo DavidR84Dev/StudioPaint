@@ -95,4 +95,8 @@
     <string name="size_screen">Tamaño de pantalla</string>
     <string name="rename">Renombrar</string>
     <string name="rename_title">Renombrar dibujo</string>
+    <string name="export_title">Exportar</string>
+    <string name="export_where">Se guarda en la carpeta Pictures/StudioPaint. Ábrela desde la Galería o Fotos.</string>
+    <string name="export_failed">No se pudo guardar la imagen.</string>
+    <string name="share_diag">Compartir diagnóstico</string>
 </resources>

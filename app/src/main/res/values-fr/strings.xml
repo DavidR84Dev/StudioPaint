@@ -95,4 +95,8 @@
     <string name="size_screen">Taille de l’écran</string>
     <string name="rename">Renommer</string>
     <string name="rename_title">Renommer le dessin</string>
+    <string name="export_title">Exporter</string>
+    <string name="export_where">Enregistré dans le dossier Pictures/StudioPaint. Ouvrez-le depuis Galerie ou Photos.</string>
+    <string name="export_failed">Impossible d’enregistrer l’image.</string>
+    <string name="share_diag">Partager le diagnostic</string>
 </resources>

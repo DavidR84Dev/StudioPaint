@@ -95,4 +95,8 @@
     <string name="size_screen">屏幕大小</string>
     <string name="rename">重命名</string>
     <string name="rename_title">重命名绘图</string>
+    <string name="export_title">导出</string>
+    <string name="export_where">保存到 Pictures/StudioPaint 文件夹，可在相册中查看。</string>
+    <string name="export_failed">无法保存图片。</string>
+    <string name="share_diag">分享诊断信息</string>
 </resources>

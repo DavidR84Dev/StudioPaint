@@ -95,4 +95,8 @@
     <string name="size_screen">Bildschirmgröße</string>
     <string name="rename">Umbenennen</string>
     <string name="rename_title">Zeichnung umbenennen</string>
+    <string name="export_title">Exportieren</string>
+    <string name="export_where">Wird im Ordner Pictures/StudioPaint gespeichert. Öffne ihn in Galerie oder Fotos.</string>
+    <string name="export_failed">Das Bild konnte nicht gespeichert werden.</string>
+    <string name="share_diag">Diagnose teilen</string>
 </resources>

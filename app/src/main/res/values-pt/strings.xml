@@ -95,4 +95,8 @@
     <string name="size_screen">Tamanho da tela do aparelho</string>
     <string name="rename">Renomear</string>
     <string name="rename_title">Renomear desenho</string>
+    <string name="export_title">Exportar</string>
+    <string name="export_where">Salvo na pasta Pictures/StudioPaint. Abra pela Galeria ou Fotos.</string>
+    <string name="export_failed">Não foi possível salvar a imagem.</string>
+    <string name="share_diag">Compartilhar diagnóstico</string>
 </resources>

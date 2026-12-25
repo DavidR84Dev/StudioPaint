@@ -47,6 +47,7 @@ fun GalleryScreen(
     var toDelete by remember { mutableStateOf<ProjectStore.Info?>(null) }
     var loadError by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
+    var toExport by remember { mutableStateOf<ProjectStore.Info?>(null) }
     var toRename by remember { mutableStateOf<ProjectStore.Info?>(null) }
     var newName by remember { mutableStateOf("") }
     var pickSize by remember { mutableStateOf(false) }
@@ -100,6 +101,7 @@ fun GalleryScreen(
                     Text(p.name, color = c.text, maxLines = 1)
                     Text(fmt.format(Date(p.updatedAt)) + if (p.dirty) "  " + stringResource(R.string.recovered) else "", color = c.textMuted,
                         style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
+                    OutlinedButton(onClick = { toExport = p }, modifier = Modifier.heightIn(min = d.minTarget).fillMaxWidth()) { Text(stringResource(R.string.export_title)) }
                     OutlinedButton(onClick = { newName = p.name; toRename = p }, modifier = Modifier.heightIn(min = d.minTarget).fillMaxWidth()) { Text(stringResource(R.string.rename)) }
                     OutlinedButton(onClick = { guard { toDelete = p } }, modifier = Modifier.heightIn(min = d.minTarget).fillMaxWidth()) { Text(stringResource(R.string.delete)) }
                 }
@@ -107,6 +109,12 @@ fun GalleryScreen(
         }
     }
 
+    toExport?.let { p ->
+        ExportDialog({ jpg ->
+            val l = store.load(p.id)
+            if (l == null) loadError = true else saveToPictures(ctx, l.state.flatten(), jpg)
+        }) { toExport = null }
+    }
     toRename?.let { p ->
         AlertDialog(
             onDismissRequest = { toRename = null },

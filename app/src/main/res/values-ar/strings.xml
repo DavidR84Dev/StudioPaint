@@ -95,4 +95,8 @@
     <string name="size_screen">حجم الشاشة</string>
     <string name="rename">إعادة تسمية</string>
     <string name="rename_title">إعادة تسمية الرسم</string>
+    <string name="export_title">تصدير</string>
+    <string name="export_where">يُحفظ في المجلد Pictures/StudioPaint. افتحه من المعرض أو الصور.</string>
+    <string name="export_failed">تعذّر حفظ الصورة.</string>
+    <string name="share_diag">مشاركة التشخيص</string>
 </resources>

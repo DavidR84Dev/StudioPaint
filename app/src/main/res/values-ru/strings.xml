@@ -95,4 +95,8 @@
     <string name="size_screen">Размер экрана</string>
     <string name="rename">Переименовать</string>
     <string name="rename_title">Переименовать рисунок</string>
+    <string name="export_title">Экспорт</string>
+    <string name="export_where">Сохраняется в папку Pictures/StudioPaint. Откройте её в Галерее или Фото.</string>
+    <string name="export_failed">Не удалось сохранить изображение.</string>
+    <string name="share_diag">Поделиться диагностикой</string>
 </resources>

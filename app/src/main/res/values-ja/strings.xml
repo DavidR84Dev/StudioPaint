@@ -95,4 +95,8 @@
     <string name="size_screen">画面サイズ</string>
     <string name="rename">名前を変更</string>
     <string name="rename_title">絵の名前を変更</string>
+    <string name="export_title">書き出し</string>
+    <string name="export_where">Pictures/StudioPaint フォルダに保存されます。ギャラリーやフォトで開けます。</string>
+    <string name="export_failed">画像を保存できませんでした。</string>
+    <string name="share_diag">診断情報を共有</string>
 </resources>
