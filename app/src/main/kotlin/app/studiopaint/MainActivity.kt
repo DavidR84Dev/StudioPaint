@@ -18,6 +18,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.shape.CircleShape
@@ -199,27 +200,27 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
     view.eraserMode = eraser
     view.stabilization = if (kids) 0.2f else 0.5f
 
-    Row(Modifier.fillMaxSize().background(c.canvasSurround).systemBarsPadding()) {
-        // action column
-        Column(
-            Modifier.width(d.toolbarWidth + 8.dp).fillMaxHeight().background(c.surface)
-                .verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally,
+    Column(Modifier.fillMaxSize().background(c.canvasSurround).systemBarsPadding()) {
+        // top bar: navigation and actions, always visible (scrolls sideways on narrow windows)
+        Row(
+            Modifier.fillMaxWidth().background(c.surface)
+                .horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 8.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
-            // navigation first, so it is always visible without scrolling
-            ToolButton(stringResource(R.string.back), true, d.minTarget) { snap(false)?.let { store.saveBlocking(it) }; store.release(project.id); onExit() }
-            ToolButton(stringResource(R.string.export_title), true, d.minTarget) { showExport = true }
-            ToolButton(stringResource(if (kids) R.string.gallery_mode_creative else R.string.gallery_mode_studio), true, d.minTarget) {
+            TopButton(stringResource(R.string.back), true, d.minTarget) { snap(false)?.let { store.saveBlocking(it) }; store.release(project.id); onExit() }
+            TopButton(stringResource(R.string.export_title), true, d.minTarget) { showExport = true }
+            TopButton(stringResource(if (kids) R.string.gallery_mode_creative else R.string.gallery_mode_studio), true, d.minTarget) {
                 if (kids) gateMode = true else onSwitchMode()
             }
             key(version) {
                 val st = view.state
-                ToolButton(stringResource(R.string.undo), st?.canUndo == true, d.minTarget) { st?.undo(); view.invalidate(); version++ }
-                ToolButton(stringResource(R.string.redo), st?.canRedo == true, d.minTarget) { st?.redo(); view.invalidate(); version++ }
+                TopButton(stringResource(R.string.undo), st?.canUndo == true, d.minTarget) { st?.undo(); view.invalidate(); version++ }
+                TopButton(stringResource(R.string.redo), st?.canRedo == true, d.minTarget) { st?.redo(); view.invalidate(); version++ }
             }
-            ToolButton(stringResource(R.string.fit), true, d.minTarget) { view.resetView() }
-            ToolButton(stringResource(R.string.clear), true, d.minTarget) { if (kids) gateClear = true else confirmClear = true }
+            TopButton(stringResource(R.string.fit), true, d.minTarget) { view.resetView() }
+            TopButton(stringResource(R.string.clear), true, d.minTarget) { if (kids) gateClear = true else confirmClear = true }
         }
+        Row(Modifier.weight(1f).fillMaxWidth()) {
         Box(Modifier.weight(1f).fillMaxHeight().padding(8.dp)) {
             AndroidView(factory = { view }, modifier = Modifier.fillMaxSize().semantics { contentDescription = canvasDesc })
         }
@@ -261,6 +262,7 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
                 Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.more_colours))
             }
             if (!kids) key(version) { view.state?.let { LayersPanel(it, d.minTarget, view) { version++ } } }
+        }
         }
     }
 
@@ -333,6 +335,11 @@ private fun ChoiceButton(label: String, selected: Boolean, minSize: androidx.com
     val m = Modifier.heightIn(min = minSize).fillMaxWidth()
     if (selected) Button(onClick, modifier = m) { Text(label, maxLines = 1) }
     else OutlinedButton(onClick, modifier = m) { Text(label, maxLines = 1) }
+}
+
+@Composable
+private fun TopButton(label: String, enabled: Boolean, minSize: androidx.compose.ui.unit.Dp, onClick: () -> Unit) {
+    OutlinedButton(onClick, enabled = enabled, modifier = Modifier.heightIn(min = minSize)) { Text(label, maxLines = 1) }
 }
 
 @Composable
