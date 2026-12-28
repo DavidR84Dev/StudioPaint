@@ -55,6 +55,9 @@ class CanvasView(context: Context) : View(context) {
     }
 
     override fun onDraw(c: Canvas) {
+        // Never paint outside this view: inside Compose the canvas clip can be the whole window, and a bare
+        // drawColor would cover the toolbar drawn before it.
+        c.clipRect(0, 0, width, height)
         c.drawColor(surround)
         val st = state ?: return
         c.save()
