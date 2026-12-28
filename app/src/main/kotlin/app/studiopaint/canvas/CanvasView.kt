@@ -31,6 +31,20 @@ class CanvasView(context: Context) : View(context) {
     /** Paint-bucket mode: a tap fills the region under it instead of drawing. */
     var fillMode = false
     private var fillId = -1
+    /** Auto-shape tool: a drag draws this shape with the current brush; null = freehand. */
+    var shapeKind: ShapeKind? = null
+    var shapeKeepRatio = false
+    var shapeFilled = false
+    private var shpId = -1
+    private var shpX0 = 0f; private var shpY0 = 0f; private var shpX1 = 0f; private var shpY1 = 0f
+    /** Eyedropper mode: a tap reports the colour under it through [onPicked]. */
+    var pickMode = false
+    var onPicked: ((Int) -> Unit)? = null
+    var showGrid = false
+    private val shapePaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        style = android.graphics.Paint.Style.STROKE; strokeCap = android.graphics.Paint.Cap.ROUND; strokeJoin = android.graphics.Paint.Join.ROUND
+    }
+    private val shapePath = android.graphics.Path()
     var pressureMin: Float = 0f
     var symKind: SymKind = SymKind.OFF
     var symSegments: Int = 6
@@ -134,8 +148,68 @@ class CanvasView(context: Context) : View(context) {
         return true
     }
 
+    private fun shapePoints(k: ShapeKind) = Shapes.path(k, shpX0, shpY0, shpX1, shpY1, shapeKeepRatio)
+
+    private fun drawShapePreview(c: Canvas) {
+        val k = shapeKind ?: return
+        if (shpId == -1) return
+        val pts = shapePoints(k)
+        shapePath.rewind()
+        var i = 0
+        while (i < pts.size) { if (i == 0) shapePath.moveTo(pts[0], pts[1]) else shapePath.lineTo(pts[i], pts[i + 1]); i += 2 }
+        val sc = scaleOf(matrix).coerceAtLeast(0.01f)
+        shapePaint.color = brushColor; shapePaint.alpha = 110
+        shapePaint.strokeWidth = maxOf(2f / sc, brushSize * when (brushKind) { BrushKind.PENCIL -> 0.5f; BrushKind.MARKER -> 1.6f; BrushKind.AIRBRUSH -> 1.5f; BrushKind.WATERCOLOR -> 1.8f; else -> 1f })
+        c.drawPath(shapePath, shapePaint)
+        shapePaint.color = Color.argb(230, 0, 200, 220); shapePaint.strokeWidth = 1.5f / sc
+        c.drawPath(shapePath, shapePaint)
+    }
+
+    private fun commitShape(st: DrawingState, k: ShapeKind) {
+        if (Math.hypot((shpX1 - shpX0).toDouble(), (shpY1 - shpY0).toDouble()) < 4.0) { invalidate(); return }
+        val pts = shapePoints(k)
+        if (symCx.isNaN()) { symCx = st.width / 2f; symCy = st.height / 2f }
+        st.symmetry = Symmetry(symKind, symSegments, symCx, symCy)
+        val t = android.os.SystemClock.uptimeMillis()
+        st.begin(brushColor, brushSize, false, brushKind, brushAlpha, StrokePoint(pts[0], pts[1], 1f, 0f, t), brushSpacing)
+        var i = 2
+        while (i < pts.size) { st.extend(StrokePoint(pts[i], pts[i + 1], 1f, 0f, t)); i += 2 }
+        st.commit()
+        if (shapeFilled && Shapes.isClosed(k)) {
+            val e = Shapes.endpoints(k, shpX0, shpY0, shpX1, shpY1, shapeKeepRatio)
+            val cx = (e[0] + e[2]) / 2f; val cy = (e[1] + e[3]) / 2f
+            val xy = FloatArray(2)
+            for (n in 0 until st.symmetry.count) { st.symmetry.map(n, cx, cy, xy); st.fill(xy[0].toInt(), xy[1].toInt(), brushColor) }
+        }
+        invalidate(); onChanged?.invoke()
+    }
+
+    /** The composited colour at a document point, or null outside the page. */
+    private fun sampleColour(st: DrawingState, x: Float, y: Float): Int? {
+        if (x < 0f || y < 0f || x >= st.width || y >= st.height) return null
+        val b = android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888)
+        val cv = Canvas(b)
+        cv.drawColor(Color.WHITE)
+        cv.translate(-x.toInt().toFloat(), -y.toInt().toFloat())
+        st.composite(cv)
+        val px = b.getPixel(0, 0); b.recycle()
+        return px or (0xFF shl 24)
+    }
+
+    private fun drawGrid(c: Canvas, st: DrawingState, sc: Float) {
+        var step = 64f
+        while (step * sc < 24f) step *= 2f
+        guidePaint.strokeWidth = 1f / sc
+        guidePaint.color = Color.argb(70, 90, 110, 140)
+        var x = step
+        while (x < st.width) { c.drawLine(x, 0f, x, st.height.toFloat(), guidePaint); x += step }
+        var y = step
+        while (y < st.height) { c.drawLine(0f, y, st.width.toFloat(), y, guidePaint); y += step }
+    }
+
     private fun drawGuides(c: Canvas, st: DrawingState) {
         val sc = scaleOf(matrix).coerceAtLeast(0.01f)
+        if (showGrid) drawGrid(c, st, sc)
         guidePaint.strokeWidth = 2f / sc
         guidePaint.color = Color.argb(170, 0, 200, 220)
         val w = st.width.toFloat(); val h = st.height.toFloat()
@@ -225,6 +299,7 @@ class CanvasView(context: Context) : View(context) {
         c.drawRect(6f, 6f, st.width + 6f, st.height + 6f, shadow)
         c.drawRect(0f, 0f, st.width.toFloat(), st.height.toFloat(), paper)
         st.composite(c)
+        drawShapePreview(c)
         drawGuides(c, st)
         c.restore()
         if (lastMoveTime != 0L) {   // pen event -> end of our drawing, a software-side latency figure
@@ -279,11 +354,44 @@ class CanvasView(context: Context) : View(context) {
         if (phase == Phase.CANCEL || isCanceledFlag(e)) {
             // Palm or gesture: drop the stroke that was in progress.
             if (activePointerId == -1 || e.getPointerId(idx) == activePointerId || phase == Phase.CANCEL) {
-                st.cancelCurrent(); stabilizer = null; activePointerId = -1; invalidate(); onChanged?.invoke()
+                st.cancelCurrent(); stabilizer = null; activePointerId = -1; shpId = -1; invalidate(); onChanged?.invoke()
             }
             return true
         }
         if (!palm.accept(Sample(tool, phase, e.eventTime))) return true
+
+        if (pickMode) {
+            if (phase == Phase.DOWN && fillId == -1) fillId = e.getPointerId(idx)
+            else if (phase == Phase.UP && e.getPointerId(idx) == fillId) {
+                fillId = -1
+                tmp[0] = e.getX(idx); tmp[1] = e.getY(idx); inverse.mapPoints(tmp)
+                sampleColour(st, tmp[0], tmp[1])?.let { onPicked?.invoke(it) }
+            }
+            return true
+        }
+
+        val sk = shapeKind
+        if (sk != null && !eraserMode && !fillMode) {
+            when (phase) {
+                Phase.DOWN -> if (shpId == -1) {
+                    shpId = e.getPointerId(idx)
+                    tmp[0] = e.getX(idx); tmp[1] = e.getY(idx); inverse.mapPoints(tmp)
+                    shpX0 = tmp[0]; shpY0 = tmp[1]; shpX1 = tmp[0]; shpY1 = tmp[1]
+                    parent?.requestDisallowInterceptTouchEvent(true); invalidate()
+                }
+                Phase.MOVE -> if (shpId != -1) {
+                    val i = e.findPointerIndex(shpId)
+                    if (i >= 0) { tmp[0] = e.getX(i); tmp[1] = e.getY(i); inverse.mapPoints(tmp); shpX1 = tmp[0]; shpY1 = tmp[1]; invalidate() }
+                }
+                Phase.UP -> if (e.getPointerId(idx) == shpId) {
+                    tmp[0] = e.getX(idx); tmp[1] = e.getY(idx); inverse.mapPoints(tmp); shpX1 = tmp[0]; shpY1 = tmp[1]
+                    shpId = -1
+                    commitShape(st, sk)
+                }
+                else -> {}
+            }
+            return true
+        }
 
         if (fillMode) {
             if (phase == Phase.DOWN && fillId == -1) fillId = e.getPointerId(idx)
@@ -355,7 +463,7 @@ class CanvasView(context: Context) : View(context) {
         val fingers = e.pointerCount >= 2 && e.getToolType(0) == MotionEvent.TOOL_TYPE_FINGER &&
             e.getToolType(1) == MotionEvent.TOOL_TYPE_FINGER
         if (!navigating && fingers && palm.fingerMayNavigate(e.eventTime)) {
-            st.cancelCurrent(); stabilizer = null; activePointerId = -1
+            st.cancelCurrent(); stabilizer = null; activePointerId = -1; shpId = -1
             navigating = true; navValid = false; invalidate(); onChanged?.invoke()
         }
         if (!navigating) return false

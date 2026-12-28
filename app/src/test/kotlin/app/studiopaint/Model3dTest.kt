@@ -91,3 +91,46 @@ class ReliefTest {
         assertTrue(MeshExport.obj(m).lines().count { it.startsWith("f ") } == m.triangleCount)
     }
 }
+
+class ShapesTest {
+    private fun bbox(p: FloatArray): FloatArray {
+        var l = Float.MAX_VALUE; var t = Float.MAX_VALUE; var r = -Float.MAX_VALUE; var b = -Float.MAX_VALUE
+        for (i in p.indices step 2) { l = minOf(l, p[i]); r = maxOf(r, p[i]); t = minOf(t, p[i + 1]); b = maxOf(b, p[i + 1]) }
+        return floatArrayOf(l, t, r, b)
+    }
+    @Test fun rectIsClosedAndFillsTheBox() {
+        val p = app.studiopaint.canvas.Shapes.path(app.studiopaint.canvas.ShapeKind.RECT, 10f, 20f, 110f, 70f)
+        assertEquals(10, p.size); assertEquals(p[0], p[8], 0f); assertEquals(p[1], p[9], 0f)
+        assertArrayEquals(floatArrayOf(10f, 20f, 110f, 70f), bbox(p), 0.001f)
+    }
+    @Test fun everyClosedShapeEndsWhereItStartsAndStaysInsideItsBox() {
+        for (k in app.studiopaint.canvas.ShapeKind.values()) {
+            val p = app.studiopaint.canvas.Shapes.path(k, 100f, 200f, 300f, 260f)
+            assertTrue(k.name, p.size >= 4 && p.none { it.isNaN() })
+            val bb = bbox(p)
+            assertTrue(k.name, bb[0] >= 99.99f && bb[2] <= 300.01f && bb[1] >= 199.99f && bb[3] <= 260.01f)
+            if (app.studiopaint.canvas.Shapes.isClosed(k)) {
+                assertEquals(k.name, p[0], p[p.size - 2], 0.01f); assertEquals(k.name, p[1], p[p.size - 1], 0.01f)
+            }
+        }
+    }
+    @Test fun ellipseTouchesAllFourSidesAndStarHasTenPoints() {
+        val e = bbox(app.studiopaint.canvas.Shapes.path(app.studiopaint.canvas.ShapeKind.ELLIPSE, 0f, 0f, 200f, 100f))
+        assertArrayEquals(floatArrayOf(0f, 0f, 200f, 100f), e, 0.01f)
+        assertEquals(11 * 2, app.studiopaint.canvas.Shapes.path(app.studiopaint.canvas.ShapeKind.STAR, 0f, 0f, 100f, 100f).size)
+    }
+    @Test fun keepRatioMakesSquaresInAnyDirectionAndSnapsLines() {
+        val s = app.studiopaint.canvas.Shapes.endpoints(app.studiopaint.canvas.ShapeKind.ELLIPSE, 50f, 50f, 10f, 200f, true)
+        assertEquals(-150f, s[2] - s[0], 0.001f); assertEquals(150f, s[3] - s[1], 0.001f)
+        val l = app.studiopaint.canvas.Shapes.endpoints(app.studiopaint.canvas.ShapeKind.LINE, 0f, 0f, 100f, 8f, true)
+        assertEquals(0f, l[3], 0.01f)     // 4.6 degrees snaps to horizontal
+    }
+    @Test fun arrowHasAHead() {
+        assertEquals(10, app.studiopaint.canvas.Shapes.path(app.studiopaint.canvas.ShapeKind.ARROW, 0f, 0f, 200f, 0f).size)
+    }
+    @Test fun presetsAndPalettesAreWellFormed() {
+        assertTrue(app.studiopaint.Palettes.all.all { it.colours.size == 12 })
+        assertEquals(app.studiopaint.StylePresets.all.size, app.studiopaint.StylePresets.all.map { it.id }.toSet().size)
+        assertTrue(app.studiopaint.StylePresets.all.all { it.size in 2f..80f && it.opacity in 0.1f..1f })
+    }
+}

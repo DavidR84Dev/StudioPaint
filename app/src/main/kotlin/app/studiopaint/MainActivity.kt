@@ -40,6 +40,11 @@ import app.studiopaint.canvas.BrushKind
 import app.studiopaint.canvas.CanvasView
 import app.studiopaint.canvas.DrawingState
 import app.studiopaint.canvas.LayerBlend
+import app.studiopaint.canvas.ShapeKind
+import app.studiopaint.ui.*
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import app.studiopaint.input.PressureCurve
 import app.studiopaint.input.SymKind
 import app.studiopaint.project.ProjectStore
@@ -156,12 +161,7 @@ private fun ModeCard(title: String, text: String, modifier: Modifier, onClick: (
     }
 }
 
-private val palette = listOf(
-    0xFF000000, 0xFF616161, 0xFFFFFFFF, 0xFF795548,
-    0xFFD32F2F, 0xFFF57C00, 0xFFFBC02D, 0xFF388E3C,
-    0xFF00ACC1, 0xFF1976D2, 0xFF7B1FA2, 0xFFE91E63,
-).map { it.toInt() }
-
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitchMode: () -> Unit, onExit: () -> Unit) {
     val c = LocalSpColors.current
@@ -169,12 +169,26 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
     val ctx = LocalContext.current
     val kids = mode == Mode.KIDS
     var version by remember { mutableIntStateOf(0) }             // bumps after every stroke / undo
-    var color by remember { mutableIntStateOf(palette[0]) }
+    var color by remember { mutableIntStateOf(Palettes.all[0].colours[0]) }
     var size by remember { mutableFloatStateOf(if (kids) 28f else 14f) }
     var opacity by remember { mutableFloatStateOf(1f) }
     var brush by remember { mutableStateOf(BrushKind.INK) }
     var eraser by remember { mutableStateOf(false) }
     var fill by remember { mutableStateOf(false) }
+    var pick by remember { mutableStateOf(false) }
+    var shape by remember { mutableStateOf<ShapeKind?>(null) }
+    var shapeFilled by remember { mutableStateOf(false) }
+    var shapeKeep by remember { mutableStateOf(false) }
+    var gridOn by remember { mutableStateOf(false) }
+    var palIdx by remember { mutableIntStateOf(0) }
+    var secTools by rememberSaveable { mutableStateOf(true) }
+    var secShapes by rememberSaveable { mutableStateOf(true) }
+    var secStyles by rememberSaveable { mutableStateOf(false) }
+    var secStroke by rememberSaveable { mutableStateOf(true) }
+    var secGuides by rememberSaveable { mutableStateOf(false) }
+    var secColour by rememberSaveable { mutableStateOf(true) }
+    var secLayers by rememberSaveable { mutableStateOf(true) }
+    var sec3d by rememberSaveable { mutableStateOf(false) }
     var showPicker by remember { mutableStateOf(false) }
     var showExport by remember { mutableStateOf(false) }
     val prefs = remember { ctx.getSharedPreferences("prefs", android.content.Context.MODE_PRIVATE) }
@@ -183,6 +197,8 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
     var showCalib by remember { mutableStateOf(false) }
     var showMannequin by remember { mutableStateOf(false) }
     var showRelief by remember { mutableStateOf(false) }
+    var showTop by remember { mutableStateOf(prefs.getBoolean("ui_top", true)) }
+    var showPanel by remember { mutableStateOf(prefs.getBoolean("ui_panel", true)) }
     var pMax by remember { mutableFloatStateOf(prefs.getFloat("pressure_max", 1f)) }
     var pMin by remember { mutableFloatStateOf(prefs.getFloat("pressure_min", 0f)) }
     var symKind by remember { mutableStateOf(SymKind.OFF) }
@@ -215,109 +231,187 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
     view.brushSpacing = spacing
     view.brushKind = brush
     view.eraserMode = eraser
-    view.fillMode = fill
+    view.pickMode = pick
+    view.onPicked = { col -> color = col; pick = false }
+    view.fillMode = fill && !pick
+    view.shapeKind = if (pick || fill) null else shape
+    view.shapeFilled = shapeFilled
+    view.shapeKeepRatio = shapeKeep
+    view.showGrid = gridOn
     view.stabilization = if (kids) 0.2f else 0.5f
     view.pressureCurve = if (kids) PressureCurve.LINEAR else curve
     view.pressureMax = if (kids) 1f else pMax
     view.pressureMin = if (kids) 0f else pMin
     view.symKind = if (kids) SymKind.OFF else symKind
     view.symSegments = symSegs
+    LaunchedEffect(gridOn) { view.invalidate() }
 
-    Column(Modifier.fillMaxSize().background(c.canvasSurround).systemBarsPadding()) {
-        // top bar: navigation and actions, always visible (scrolls sideways on narrow windows)
-        Row(
+    Box(Modifier.fillMaxSize().background(c.canvasSurround).systemBarsPadding()) {
+    Column(Modifier.fillMaxSize()) {
+        // top bar: navigation and actions (scrolls sideways on narrow windows); can be hidden
+        if (showTop) Row(
             Modifier.fillMaxWidth().background(c.surface)
                 .horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 8.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
-            TopButton(stringResource(R.string.back), true, d.minTarget) { snap(false)?.let { store.saveBlocking(it) }; store.release(project.id); onExit() }
-            TopButton(stringResource(R.string.export_title), true, d.minTarget) { showExport = true }
-            TopButton(stringResource(if (kids) R.string.gallery_mode_creative else R.string.gallery_mode_studio), true, d.minTarget) {
+            TopButton(Ic.BACK, stringResource(R.string.back), true, d.minTarget) { snap(false)?.let { store.saveBlocking(it) }; store.release(project.id); onExit() }
+            TopButton(Ic.EXPORT, stringResource(R.string.export_title), true, d.minTarget) { showExport = true }
+            TopButton(Ic.MODE, stringResource(if (kids) R.string.gallery_mode_creative else R.string.gallery_mode_studio), true, d.minTarget) {
                 if (kids) gateMode = true else onSwitchMode()
             }
             key(version) {
                 val st = view.state
-                TopButton(stringResource(R.string.undo), st?.canUndo == true, d.minTarget) { st?.undo(); view.invalidate(); version++ }
-                TopButton(stringResource(R.string.redo), st?.canRedo == true, d.minTarget) { st?.redo(); view.invalidate(); version++ }
+                TopButton(Ic.UNDO, stringResource(R.string.undo), st?.canUndo == true, d.minTarget) { st?.undo(); view.invalidate(); version++ }
+                TopButton(Ic.REDO, stringResource(R.string.redo), st?.canRedo == true, d.minTarget) { st?.redo(); view.invalidate(); version++ }
             }
-            TopButton(stringResource(R.string.fit), true, d.minTarget) { view.fitView() }
-            TopButton(stringResource(R.string.clear), true, d.minTarget) { if (kids) gateClear = true else confirmClear = true }
+            TopButton(Ic.FIT, stringResource(R.string.fit), true, d.minTarget) { view.fitView() }
+            TopButton(Ic.CLEAR, stringResource(R.string.clear), true, d.minTarget) { if (kids) gateClear = true else confirmClear = true }
         }
         Row(Modifier.weight(1f).fillMaxWidth()) {
         Box(Modifier.weight(1f).fillMaxHeight().padding(8.dp)) {
             AndroidView(factory = { view }, modifier = Modifier.fillMaxSize().clipToBounds().semantics { contentDescription = canvasDesc })
         }
-        // brush and colour panel
-        Column(
-            Modifier.width(if (kids) 208.dp else 240.dp).fillMaxHeight().background(c.surface)
-                .verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(12.dp),
+        if (showPanel) Column(
+            Modifier.width(if (kids) 208.dp else 252.dp).fillMaxHeight().background(c.surface)
+                .verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(stringResource(R.string.brush), color = c.text, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
-            val kinds = if (kids) listOf(BrushKind.PENCIL, BrushKind.MARKER, BrushKind.AIRBRUSH) else BrushKind.values().toList()
-            kinds.forEach { k -> ChoiceButton(brushLabel(k), !eraser && !fill && brush == k, d.minTarget) { brush = k; eraser = false; fill = false } }
-            ChoiceButton(stringResource(R.string.eraser), eraser && !fill, d.minTarget) { eraser = true; fill = false }
-            ChoiceButton(stringResource(R.string.brush_fill), fill, d.minTarget) { fill = true; eraser = false }
-            Text(stringResource(R.string.size_fmt, size.toInt()), color = c.text)
-            androidx.compose.material3.Slider(value = size, onValueChange = { size = it }, valueRange = 2f..80f)
-            if (!kids) {
-                Text(stringResource(R.string.opacity_fmt, (opacity * 100).toInt()), color = c.text)
-                androidx.compose.material3.Slider(value = opacity, onValueChange = { opacity = it }, valueRange = 0.1f..1f)
-                Text(stringResource(R.string.spacing_fmt, (spacing * 100).toInt()), color = c.text)
-                androidx.compose.material3.Slider(value = spacing, onValueChange = { spacing = it }, valueRange = 0f..2f)
-                OutlinedButton(onClick = { showCurve = true }, modifier = Modifier.heightIn(min = d.minTarget).fillMaxWidth()) {
-                    Text(stringResource(R.string.pressure_curve), maxLines = 1)
+            val tileW = if (kids) 56.dp else 51.dp
+            val idle = !eraser && !fill && !pick && shape == null
+            PanelSection(stringResource(R.string.sec_tools), Ic.TOOLS, secTools, { secTools = !secTools }) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    val kinds = if (kids) listOf(BrushKind.PENCIL, BrushKind.MARKER, BrushKind.AIRBRUSH) else BrushKind.values().toList()
+                    kinds.forEach { k ->
+                        ToolTile(brushLabel(k), idle && brush == k, tileW, { brush = k; eraser = false; fill = false; pick = false; shape = null }) { SpIcon(brushIcon(k)) }
+                    }
+                    ToolTile(stringResource(R.string.eraser), eraser && !fill && !pick, tileW, { eraser = true; fill = false; pick = false; shape = null }) { SpIcon(Ic.ERASER) }
+                    ToolTile(stringResource(R.string.brush_fill), fill && !pick, tileW, { fill = true; eraser = false; pick = false; shape = null }) { SpIcon(Ic.FILL) }
+                    ToolTile(stringResource(R.string.tool_pick), pick, tileW, { pick = true }) { SpIcon(Ic.PICKER) }
                 }
-                OutlinedButton(onClick = { showCalib = true }, modifier = Modifier.heightIn(min = d.minTarget).fillMaxWidth()) {
-                    Text(stringResource(R.string.pen_calibration), maxLines = 1)
+            }
+            PanelSection(stringResource(R.string.sec_shapes), Ic.SHAPES, secShapes, { secShapes = !secShapes }) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    val shown = if (kids) listOf(ShapeKind.LINE, ShapeKind.RECT, ShapeKind.ELLIPSE, ShapeKind.TRIANGLE, ShapeKind.STAR, ShapeKind.HEART) else ShapeKind.values().toList()
+                    shown.forEach { k ->
+                        ToolTile(shapeLabel(k), shape == k && !pick && !fill && !eraser, tileW, { shape = k; eraser = false; fill = false; pick = false }) { SpShapeIcon(k) }
+                    }
                 }
-                Text(stringResource(R.string.guides), color = c.text, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
-                OutlinedButton(onClick = { symKind = SymKind.values()[(symKind.ordinal + 1) % SymKind.values().size] },
-                    modifier = Modifier.heightIn(min = d.minTarget).fillMaxWidth(), contentPadding = PaddingValues(2.dp)) {
-                    Text(stringResource(R.string.sym_fmt, symLabel(symKind)), maxLines = 1)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.material3.Checkbox(checked = shapeFilled, onCheckedChange = { shapeFilled = it })
+                    Text(stringResource(R.string.shape_fill), color = c.text)
                 }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.material3.Checkbox(checked = shapeKeep, onCheckedChange = { shapeKeep = it })
+                    Text(stringResource(R.string.shape_keep), color = c.text)
+                }
+                if (shape != null) Text(stringResource(R.string.shape_hint), color = c.textMuted, fontSize = 12.sp)
+            }
+            if (!kids) PanelSection(stringResource(R.string.sec_styles), Ic.STYLE, secStyles, { secStyles = !secStyles }) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    StylePresets.all.forEach { pr ->
+                        ToolTile(presetLabel(pr.id), false, tileW, {
+                            brush = pr.brush; size = pr.size; opacity = pr.opacity; spacing = pr.spacing
+                            eraser = false; fill = false; pick = false; shape = null
+                        }) { SpIcon(brushIcon(pr.brush)) }
+                    }
+                }
+                Text(stringResource(R.string.sec_palettes), color = c.textMuted, fontSize = 12.sp)
+                Palettes.all.forEachIndexed { i, set ->
+                    val nm = paletteLabel(set.id)
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 40.dp)
+                            .background(c.surface, RoundedCornerShape(10.dp))
+                            .border(if (i == palIdx) 2.dp else 1.dp, if (i == palIdx) c.focus else c.border, RoundedCornerShape(10.dp))
+                            .clickable { palIdx = i }.semantics { contentDescription = nm }.padding(horizontal = 8.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(nm, color = c.text, fontSize = 12.sp, maxLines = 1, modifier = Modifier.weight(1f))
+                        set.colours.filterIndexed { k, _ -> k % 2 == 0 }.forEach { col -> Box(Modifier.size(14.dp).background(Color(col), CircleShape)) }
+                    }
+                }
+            }
+            PanelSection(stringResource(R.string.sec_stroke), Ic.SLIDERS, secStroke, { secStroke = !secStroke }) {
+                Text(stringResource(R.string.size_fmt, size.toInt()), color = c.text)
+                androidx.compose.material3.Slider(value = size, onValueChange = { size = it }, valueRange = 2f..80f)
+                if (!kids) {
+                    Text(stringResource(R.string.opacity_fmt, (opacity * 100).toInt()), color = c.text)
+                    androidx.compose.material3.Slider(value = opacity, onValueChange = { opacity = it }, valueRange = 0.1f..1f)
+                    Text(stringResource(R.string.spacing_fmt, (spacing * 100).toInt()), color = c.text)
+                    androidx.compose.material3.Slider(value = spacing, onValueChange = { spacing = it }, valueRange = 0f..2f)
+                    IconTextButton(Ic.CURVE, stringResource(R.string.pressure_curve), d.minTarget) { showCurve = true }
+                    IconTextButton(Ic.CALIB, stringResource(R.string.pen_calibration), d.minTarget) { showCalib = true }
+                }
+            }
+            if (!kids) PanelSection(stringResource(R.string.guides), Ic.GUIDES, secGuides, { secGuides = !secGuides }) {
+                IconTextButton(Ic.SYMMETRY, stringResource(R.string.sym_fmt, symLabel(symKind)), d.minTarget) { symKind = SymKind.values()[(symKind.ordinal + 1) % SymKind.values().size] }
                 if (symKind == SymKind.RADIAL) {
                     Text(stringResource(R.string.sym_segments_fmt, symSegs), color = c.text)
                     androidx.compose.material3.Slider(value = symSegs.toFloat(), onValueChange = { symSegs = it.toInt() }, valueRange = 2f..16f, steps = 13)
                 }
-                OutlinedButton(onClick = { perspMode = (perspMode + 1) % 4; view.setPerspective(perspMode) },
-                    modifier = Modifier.heightIn(min = d.minTarget).fillMaxWidth(), contentPadding = PaddingValues(2.dp)) {
-                    Text(stringResource(R.string.persp_fmt, stringResource(when (perspMode) {
-                        0 -> R.string.persp_off; 1 -> R.string.persp_one; 2 -> R.string.persp_two; else -> R.string.persp_three })), maxLines = 1)
+                IconTextButton(Ic.PERSPECTIVE, stringResource(R.string.persp_fmt, stringResource(when (perspMode) {
+                    0 -> R.string.persp_off; 1 -> R.string.persp_one; 2 -> R.string.persp_two; else -> R.string.persp_three })), d.minTarget) {
+                    perspMode = (perspMode + 1) % 4; view.setPerspective(perspMode)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     androidx.compose.material3.Checkbox(checked = rulerOn, onCheckedChange = { rulerOn = it; view.setRuler(it) })
+                    SpIcon(Ic.RULER, size = 18.dp, tint = c.textMuted); Spacer(Modifier.width(6.dp))
                     Text(stringResource(R.string.ruler), color = c.text)
                 }
-            }
-            Text(stringResource(R.string.colour), color = c.text, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
-            palette.take(if (kids) 8 else palette.size).chunked(4).forEach { rowColors ->
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    rowColors.forEach { col ->
-                        val swatchDesc = stringResource(R.string.colour_n, palette.indexOf(col) + 1)
-                        Box(
-                            Modifier.size(if (kids) 40.dp else 44.dp).background(Color(col), CircleShape)
-                                .then(if (col == color && !eraser) Modifier.border(3.dp, c.focus, CircleShape)
-                                      else Modifier.border(1.dp, c.border, CircleShape))
-                                .clickable { color = col; eraser = false }
-                                .semantics { contentDescription = swatchDesc }
-                        )
-                    }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.material3.Checkbox(checked = gridOn, onCheckedChange = { gridOn = it })
+                    SpIcon(Ic.GRID, size = 18.dp, tint = c.textMuted); Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.grid), color = c.text)
                 }
             }
-            OutlinedButton(onClick = { showPicker = true }, modifier = Modifier.heightIn(min = d.minTarget).fillMaxWidth()) {
-                Box(Modifier.size(20.dp).background(Color(color), CircleShape).border(1.dp, c.border, CircleShape))
-                Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.more_colours))
+            PanelSection(stringResource(R.string.colour), Ic.PALETTE, secColour, { secColour = !secColour }) {
+                val colours = if (kids) Palettes.all[0].colours.take(8) else Palettes.all[palIdx].colours
+                colours.chunked(4).forEach { rowColors ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        rowColors.forEach { col ->
+                            val swatchDesc = stringResource(R.string.colour_n, colours.indexOf(col) + 1)
+                            Box(
+                                Modifier.size(if (kids) 40.dp else 44.dp).background(Color(col), CircleShape)
+                                    .then(if (col == color && !eraser) Modifier.border(3.dp, c.focus, CircleShape)
+                                          else Modifier.border(1.dp, c.border, CircleShape))
+                                    .clickable { color = col; eraser = false }
+                                    .semantics { contentDescription = swatchDesc }
+                            )
+                        }
+                    }
+                }
+                OutlinedButton(onClick = { showPicker = true }, modifier = Modifier.heightIn(min = d.minTarget).fillMaxWidth()) {
+                    Box(Modifier.size(20.dp).background(Color(color), CircleShape).border(1.dp, c.border, CircleShape))
+                    Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.more_colours), maxLines = 1)
+                }
             }
-            OutlinedButton(onClick = { showMannequin = true }, modifier = Modifier.heightIn(min = d.minTarget).fillMaxWidth()) {
-                Text(stringResource(R.string.mannequin), maxLines = 1)
+            if (!kids) PanelSection(stringResource(R.string.layers), Ic.LAYERS, secLayers, { secLayers = !secLayers }) {
+                key(version) { view.state?.let { LayersPanel(it, d.minTarget, view) { version++ } } }
             }
-            if (!kids) OutlinedButton(onClick = { showRelief = true }, modifier = Modifier.heightIn(min = d.minTarget).fillMaxWidth()) {
-                Text(stringResource(R.string.relief), maxLines = 1)
+            PanelSection(stringResource(R.string.sec_3d), Ic.CUBE, sec3d, { sec3d = !sec3d }) {
+                IconTextButton(Ic.PERSON, stringResource(R.string.mannequin), d.minTarget) { showMannequin = true }
+                if (!kids) IconTextButton(Ic.MOUNTAIN, stringResource(R.string.relief), d.minTarget) { showRelief = true }
             }
-            if (!kids) key(version) { view.state?.let { LayersPanel(it, d.minTarget, view) { version++ } } }
         }
         }
+    }
+    // always-visible mini toggles, so a hidden bar or panel can be brought back
+    Row(
+        Modifier.align(Alignment.TopEnd)
+            .padding(top = if (showTop) d.minTarget + 20.dp else 8.dp, end = if (showPanel) (if (kids) 216.dp else 260.dp) else 8.dp)
+            .background(c.surface.copy(alpha = 0.88f), RoundedCornerShape(12.dp)).padding(2.dp),
+    ) {
+        val on = c.accent; val off = c.textMuted
+        val topDesc = stringResource(if (showTop) R.string.hide_toolbar else R.string.show_toolbar)
+        val panelDesc = stringResource(if (showPanel) R.string.hide_panel else R.string.show_panel)
+        androidx.compose.material3.IconButton(
+            onClick = { showTop = !showTop; prefs.edit().putBoolean("ui_top", showTop).apply() },
+            modifier = Modifier.size(44.dp).semantics { contentDescription = topDesc },
+        ) { SpIcon(Ic.TOPBAR, tint = if (showTop) on else off) }
+        androidx.compose.material3.IconButton(
+            onClick = { showPanel = !showPanel; prefs.edit().putBoolean("ui_panel", showPanel).apply() },
+            modifier = Modifier.size(44.dp).semantics { contentDescription = panelDesc },
+        ) { SpIcon(Ic.SIDEBAR, tint = if (showPanel) on else off) }
+    }
     }
 
     if (showMannequin) MannequinDialog(kids, { render ->
@@ -350,18 +444,17 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
 @Composable
 fun LayersPanel(st: DrawingState, minSize: androidx.compose.ui.unit.Dp, view: CanvasView, changed: () -> Unit) {
     val c = LocalSpColors.current
-    Text(stringResource(R.string.layers), color = c.text, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         OutlinedButton({ st.addLayer(); view.invalidate(); changed() }, Modifier.weight(1f).heightIn(min = minSize),
-            contentPadding = PaddingValues(2.dp)) { Text(stringResource(R.string.layer_add), maxLines = 1) }
+            contentPadding = PaddingValues(2.dp)) { SpIcon(Ic.ADD, size = 18.dp); Text(stringResource(R.string.layer_add), maxLines = 1) }
         OutlinedButton({ st.deleteActive(); view.invalidate(); changed() }, Modifier.weight(1f).heightIn(min = minSize),
-            enabled = st.layers.size > 1, contentPadding = PaddingValues(2.dp)) { Text(stringResource(R.string.delete), maxLines = 1) }
+            enabled = st.layers.size > 1, contentPadding = PaddingValues(2.dp)) { SpIcon(Ic.CLEAR, size = 18.dp); Text(stringResource(R.string.delete), maxLines = 1) }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         OutlinedButton({ st.moveActive(true); view.invalidate(); changed() }, Modifier.weight(1f).heightIn(min = minSize),
-            enabled = st.activeIndex < st.layers.size - 1, contentPadding = PaddingValues(2.dp)) { Text(stringResource(R.string.layer_up), maxLines = 1) }
+            enabled = st.activeIndex < st.layers.size - 1, contentPadding = PaddingValues(2.dp)) { SpIcon(Ic.UP, size = 18.dp); Text(stringResource(R.string.layer_up), maxLines = 1) }
         OutlinedButton({ st.moveActive(false); view.invalidate(); changed() }, Modifier.weight(1f).heightIn(min = minSize),
-            enabled = st.activeIndex > 0, contentPadding = PaddingValues(2.dp)) { Text(stringResource(R.string.layer_down), maxLines = 1) }
+            enabled = st.activeIndex > 0, contentPadding = PaddingValues(2.dp)) { SpIcon(Ic.DOWN, size = 18.dp); Text(stringResource(R.string.layer_down), maxLines = 1) }
     }
     for (i in st.layers.indices.reversed()) {
         val l = st.layers[i]
@@ -433,8 +526,10 @@ private fun ChoiceButton(label: String, selected: Boolean, minSize: androidx.com
 }
 
 @Composable
-private fun TopButton(label: String, enabled: Boolean, minSize: androidx.compose.ui.unit.Dp, onClick: () -> Unit) {
-    OutlinedButton(onClick, enabled = enabled, modifier = Modifier.heightIn(min = minSize)) { Text(label, maxLines = 1) }
+private fun TopButton(ic: Ic, label: String, enabled: Boolean, minSize: androidx.compose.ui.unit.Dp, onClick: () -> Unit) {
+    OutlinedButton(onClick, enabled = enabled, modifier = Modifier.heightIn(min = minSize), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)) {
+        SpIcon(ic, size = 20.dp); Spacer(Modifier.width(6.dp)); Text(label, maxLines = 1)
+    }
 }
 
 @Composable
@@ -478,6 +573,31 @@ fun saveToPictures(ctx: android.content.Context, out: Bitmap, jpg: Boolean) {
     out.recycle()
     Toast.makeText(ctx, if (ok) ctx.getString(R.string.saved_fmt, "Pictures/StudioPaint/$name") else ctx.getString(R.string.export_failed), Toast.LENGTH_LONG).show()
 }
+
+@Composable
+private fun brushIcon(k: BrushKind): Ic = when (k) {
+    BrushKind.PENCIL -> Ic.PENCIL; BrushKind.INK -> Ic.INK; BrushKind.MARKER -> Ic.MARKER
+    BrushKind.AIRBRUSH -> Ic.AIRBRUSH; BrushKind.WATERCOLOR -> Ic.WATERCOLOR
+}
+
+@Composable
+private fun shapeLabel(k: ShapeKind): String = stringResource(when (k) {
+    ShapeKind.LINE -> R.string.shape_line; ShapeKind.ARROW -> R.string.shape_arrow; ShapeKind.RECT -> R.string.shape_rect
+    ShapeKind.ROUNDRECT -> R.string.shape_round; ShapeKind.ELLIPSE -> R.string.shape_ellipse; ShapeKind.TRIANGLE -> R.string.shape_triangle
+    ShapeKind.DIAMOND -> R.string.shape_diamond; ShapeKind.PENTAGON -> R.string.shape_pentagon; ShapeKind.HEXAGON -> R.string.shape_hexagon
+    ShapeKind.STAR -> R.string.shape_star; ShapeKind.HEART -> R.string.shape_heart
+})
+
+@Composable
+private fun presetLabel(id: String): String = stringResource(when (id) {
+    "sketch" -> R.string.style_sketch; "fine" -> R.string.style_fine; "inking" -> R.string.style_inking; "comic" -> R.string.style_comic
+    "soft" -> R.string.style_soft; "wash" -> R.string.style_wash; else -> R.string.style_highlight
+})
+
+@Composable
+private fun paletteLabel(id: String): String = stringResource(when (id) {
+    "default" -> R.string.pal_default; "pastel" -> R.string.pal_pastel; "earth" -> R.string.pal_earth; "neon" -> R.string.pal_neon; else -> R.string.pal_mono
+})
 
 @Composable
 private fun brushLabel(k: BrushKind): String = stringResource(when (k) {
