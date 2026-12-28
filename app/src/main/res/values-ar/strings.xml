@@ -131,4 +131,9 @@
     <string name="calib_saved_fmt">المحفوظ: الأقصى %1$d%%، الأخف %2$d%%</string>
     <string name="calib_use">استخدم هذه القيم</string>
     <string name="calib_reset">إعادة ضبط</string>
+    <string name="persp_fmt">المنظور: %1$s</string>
+    <string name="persp_off">إيقاف</string>
+    <string name="persp_one">نقطة واحدة</string>
+    <string name="persp_two">نقطتان</string>
+    <string name="persp_three">3 نقاط</string>
 </resources>

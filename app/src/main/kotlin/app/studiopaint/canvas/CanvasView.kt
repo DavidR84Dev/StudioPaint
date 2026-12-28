@@ -48,27 +48,80 @@ class CanvasView(context: Context) : View(context) {
     }
 
     private fun snap(p: StrokePoint): StrokePoint {
-        val r = ruler ?: return p
+        val r = ruler ?: return persp?.let { snapPersp(it, p) } ?: p
         r.project(p.x, p.y, snapTmp)
         return p.copy(x = snapTmp[0], y = snapTmp[1])
     }
 
-    /** Finger drag on a ruler end moves it; returns true when the event was used. */
+    // ---- perspective ----
+    /** The perspective guides, or null when off. */
+    var persp: Perspective? = null
+        private set
+    private var pHave = false
+    private var pSx = 0f; private var pSy = 0f
+    private var pIdx = -1
+
+    /** mode 0 = off, 1..3 = that many vanishing points (two-point adds true verticals). */
+    fun setPerspective(mode: Int) {
+        if (mode <= 0) { persp = null; invalidate(); return }
+        val sc = scaleOf(matrix).coerceAtLeast(0.01f)
+        tmp[0] = width / 2f; tmp[1] = height / 2f; inverse.mapPoints(tmp)
+        val cx = tmp[0]; val cy = tmp[1]
+        val vw = width / sc; val vh = height / sc
+        persp = Perspective(when (mode) {
+            1 -> listOf(VanishingPoint(cx, cy))
+            2 -> listOf(VanishingPoint(cx - vw * 0.9f, cy), VanishingPoint(cx + vw * 0.9f, cy), VanishingPoint(0f, 1f, infinite = true))
+            else -> listOf(VanishingPoint(cx - vw * 0.9f, cy), VanishingPoint(cx + vw * 0.9f, cy), VanishingPoint(cx, cy - vh * 1.3f))
+        })
+        invalidate()
+    }
+
+    private fun perspBegin() { pHave = false; pIdx = -1 }
+
+    private fun snapPersp(g: Perspective, p: StrokePoint): StrokePoint {
+        if (!pHave) { pSx = p.x; pSy = p.y; pHave = true; return p }
+        val lockDist = 14f / scaleOf(matrix).coerceAtLeast(0.01f)
+        if (pIdx < 0) {
+            val idx = g.pick(pSx, pSy, p.x, p.y)
+            if (Math.hypot((p.x - pSx).toDouble(), (p.y - pSy).toDouble()) >= lockDist) pIdx = idx
+            g.project(idx, pSx, pSy, p.x, p.y, snapTmp)
+        } else g.project(pIdx, pSx, pSy, p.x, p.y, snapTmp)
+        return p.copy(x = snapTmp[0], y = snapTmp[1])
+    }
+
+    private class Handle(val x: Float, val y: Float, val move: (Float, Float) -> Unit)
+
+    private fun handles(): List<Handle> {
+        val l = ArrayList<Handle>()
+        ruler?.let { r ->
+            l += Handle(r.ax, r.ay) { x, y -> r.ax = x; r.ay = y }
+            l += Handle(r.bx, r.by) { x, y -> r.bx = x; r.by = y }
+        }
+        persp?.points?.filter { !it.infinite }?.forEach { v -> l += Handle(v.x, v.y) { x, y -> v.x = x; v.y = y } }
+        return l
+    }
+
+    /** A finger drag on a ruler end or a vanishing point moves it; returns true when the event was used. */
     private fun handleRulerTouch(e: MotionEvent): Boolean {
-        val r = ruler ?: return false
+        if (ruler == null && persp == null) return false
+        val hs = handles()
         if (grab < 0) {
             if (e.actionMasked != MotionEvent.ACTION_DOWN || e.getToolType(0) != MotionEvent.TOOL_TYPE_FINGER) return false
-            val pts = floatArrayOf(r.ax, r.ay, r.bx, r.by); matrix.mapPoints(pts)
             val rad = 30f * resources.displayMetrics.density
-            val da = Math.hypot((e.x - pts[0]).toDouble(), (e.y - pts[1]).toDouble())
-            val db = Math.hypot((e.x - pts[2]).toDouble(), (e.y - pts[3]).toDouble())
-            grab = if (da <= rad && da <= db) 0 else if (db <= rad) 1 else return false
+            var best = -1; var bestD = Double.MAX_VALUE
+            for (i in hs.indices) {
+                tmp[0] = hs[i].x; tmp[1] = hs[i].y; matrix.mapPoints(tmp)
+                val dd = Math.hypot((e.x - tmp[0]).toDouble(), (e.y - tmp[1]).toDouble())
+                if (dd <= rad && dd < bestD) { best = i; bestD = dd }
+            }
+            if (best < 0) return false
+            grab = best
             return true
         }
         when (e.actionMasked) {
             MotionEvent.ACTION_MOVE -> {
                 tmp[0] = e.x; tmp[1] = e.y; inverse.mapPoints(tmp)
-                if (grab == 0) { r.ax = tmp[0]; r.ay = tmp[1] } else { r.bx = tmp[0]; r.by = tmp[1] }
+                hs.getOrNull(grab)?.move?.invoke(tmp[0], tmp[1])
                 invalidate()
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> grab = -1
@@ -93,7 +146,29 @@ class CanvasView(context: Context) : View(context) {
                 }
             }
         }
+        persp?.let { g ->
+            guidePaint.color = Color.argb(110, 170, 90, 255)
+            val len = Math.hypot(w.toDouble(), h.toDouble()).toFloat() * 2f + 4000f
+            for (v in g.points) {
+                if (v.infinite) {
+                    val n = 8
+                    for (k in 0..n) { val x = w * k / n; c.drawLine(x, -len, x, len, guidePaint) }
+                } else {
+                    for (k in 0 until 36) {
+                        val a = Math.PI * 2 * k / 36
+                        c.drawLine(v.x, v.y, v.x + (len * Math.cos(a)).toFloat(), v.y + (len * Math.sin(a)).toFloat(), guidePaint)
+                    }
+                }
+            }
+            guideFill.color = Color.argb(235, 150, 70, 255)
+            for (v in g.points) if (!v.infinite) c.drawCircle(v.x, v.y, 16f / sc, guideFill)
+            if (g.points.size >= 2 && !g.points[0].infinite && !g.points[1].infinite) {
+                guidePaint.strokeWidth = 3f / sc; guidePaint.color = Color.argb(200, 150, 70, 255)
+                c.drawLine(g.points[0].x, g.points[0].y, g.points[1].x, g.points[1].y, guidePaint)
+            }
+        }
         ruler?.let { r ->
+            guidePaint.strokeWidth = 2f / sc
             guidePaint.color = Color.argb(220, 255, 140, 0)
             val dx = r.bx - r.ax; val dy = r.by - r.ay; val l = Math.hypot(dx.toDouble(), dy.toDouble()).toFloat().coerceAtLeast(1e-3f)
             val ux = dx / l * 20000f; val uy = dy / l * 20000f
@@ -206,6 +281,7 @@ class CanvasView(context: Context) : View(context) {
             Phase.DOWN -> if (activePointerId == -1) {
                 activePointerId = e.getPointerId(idx)
                 stabilizer = Stabilizer(stabilization)
+                perspBegin()
                 val p = snap(stabilizer!!.next(point(e, idx, -1)))
                 if (symCx.isNaN()) { symCx = st.width / 2f; symCy = st.height / 2f }
                 st.symmetry = Symmetry(symKind, symSegments, symCx, symCy)

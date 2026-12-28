@@ -131,4 +131,9 @@
     <string name="calib_saved_fmt">Сохранено: макс. %1$d%%, минимум %2$d%%</string>
     <string name="calib_use">Использовать значения</string>
     <string name="calib_reset">Сбросить</string>
+    <string name="persp_fmt">Перспектива: %1$s</string>
+    <string name="persp_off">Выкл.</string>
+    <string name="persp_one">1 точка</string>
+    <string name="persp_two">2 точки</string>
+    <string name="persp_three">3 точки</string>
 </resources>

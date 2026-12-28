@@ -131,4 +131,9 @@
     <string name="calib_saved_fmt">Salvo: máx. %1$d%%, mínima %2$d%%</string>
     <string name="calib_use">Usar estes valores</string>
     <string name="calib_reset">Redefinir</string>
+    <string name="persp_fmt">Perspectiva: %1$s</string>
+    <string name="persp_off">Desligada</string>
+    <string name="persp_one">1 ponto</string>
+    <string name="persp_two">2 pontos</string>
+    <string name="persp_three">3 pontos</string>
 </resources>

@@ -54,3 +54,47 @@ class Ruler(var ax: Float, var ay: Float, var bx: Float, var by: Float) {
     }
     val length: Float get() = hypot(bx - ax, by - ay)
 }
+
+/**
+ * A vanishing point. Finite: lines run from the stroke's start to (x, y). Infinite: (x, y) is a fixed direction
+ * (for example (0, 1) keeps verticals vertical in two-point perspective).
+ */
+class VanishingPoint(var x: Float, var y: Float, val infinite: Boolean = false)
+
+/** Perspective guides: a stroke is straightened onto the line from its start towards the best-matching vanishing point. */
+class Perspective(val points: List<VanishingPoint>) {
+    /** Unit direction of guide [i] for a stroke that starts at (sx, sy); false if it is undefined (start on the point). */
+    fun direction(i: Int, sx: Float, sy: Float, out: FloatArray): Boolean {
+        val v = points[i]
+        var dx = if (v.infinite) v.x else v.x - sx
+        var dy = if (v.infinite) v.y else v.y - sy
+        val l = hypot(dx, dy)
+        if (l < 1e-3f) return false
+        dx /= l; dy /= l
+        out[0] = dx; out[1] = dy
+        return true
+    }
+
+    /** The guide whose line best follows the movement from (sx, sy) to (tx, ty). */
+    fun pick(sx: Float, sy: Float, tx: Float, ty: Float): Int {
+        val mx = tx - sx; val my = ty - sy
+        val ml = hypot(mx, my)
+        if (ml < 1e-3f || points.isEmpty()) return 0
+        val d = FloatArray(2)
+        var best = 0; var bestScore = -1f
+        for (i in points.indices) {
+            if (!direction(i, sx, sy, d)) continue
+            val score = kotlin.math.abs(mx * d[0] + my * d[1]) / ml
+            if (score > bestScore) { bestScore = score; best = i }
+        }
+        return best
+    }
+
+    /** Projects (x, y) onto guide [i] through the stroke start; leaves the point alone if the guide is undefined. */
+    fun project(i: Int, sx: Float, sy: Float, x: Float, y: Float, out: FloatArray) {
+        val d = FloatArray(2)
+        if (!direction(i, sx, sy, d)) { out[0] = x; out[1] = y; return }
+        val t = (x - sx) * d[0] + (y - sy) * d[1]
+        out[0] = sx + t * d[0]; out[1] = sy + t * d[1]
+    }
+}

@@ -155,3 +155,25 @@ class GuidesTest {
         val o = FloatArray(2); Ruler(3f, 3f, 3f, 3f).project(9f, 1f, o); assertEquals(9f, o[0], 0f); assertEquals(1f, o[1], 0f)
     }
 }
+
+class PerspectiveTest {
+    private val two = Perspective(listOf(VanishingPoint(-1000f, 0f), VanishingPoint(1000f, 0f), VanishingPoint(0f, 1f, infinite = true)))
+    @Test fun picksTheGuideThatFollowsTheMovement() {
+        assertEquals(2, two.pick(0f, 0f, 1f, 50f))      // mostly vertical
+        assertTrue(two.pick(0f, 100f, 40f, 105f) in 0..1) // nearly horizontal: one of the horizon points
+    }
+    @Test fun projectionStaysOnTheGuide() {
+        val o = FloatArray(2)
+        two.project(2, 10f, 10f, 14f, 90f, o); assertEquals(10f, o[0], 0.001f); assertEquals(90f, o[1], 0.001f)   // vertical line keeps x
+        two.project(1, 0f, 100f, 500f, 130f, o)   // line from (0,100) towards (1000,0): slope -0.1
+        assertEquals(-0.1f, (o[1] - 100f) / (o[0] - 0f), 0.001f)
+    }
+    @Test fun lineThroughAFinitePointPassesThroughIt() {
+        val p = Perspective(listOf(VanishingPoint(100f, 100f))); val o = FloatArray(2)
+        p.project(0, 0f, 0f, 30f, 10f, o); assertEquals(o[0], o[1], 0.001f)   // diagonal
+    }
+    @Test fun startOnTheVanishingPointIsHarmless() {
+        val p = Perspective(listOf(VanishingPoint(5f, 5f))); val o = FloatArray(2)
+        p.project(0, 5f, 5f, 9f, 2f, o); assertEquals(9f, o[0], 0f); assertEquals(2f, o[1], 0f)
+    }
+}

@@ -131,4 +131,9 @@
     <string name="calib_saved_fmt">保存済み：最大 %1$d%%、最小 %2$d%%</string>
     <string name="calib_use">この値を使う</string>
     <string name="calib_reset">リセット</string>
+    <string name="persp_fmt">パース：%1$s</string>
+    <string name="persp_off">オフ</string>
+    <string name="persp_one">1点</string>
+    <string name="persp_two">2点</string>
+    <string name="persp_three">3点</string>
 </resources>

@@ -185,6 +185,7 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
     var symKind by remember { mutableStateOf(SymKind.OFF) }
     var symSegs by remember { mutableIntStateOf(6) }
     var rulerOn by remember { mutableStateOf(false) }
+    var perspMode by remember { mutableIntStateOf(0) }
     var gateMode by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
     var gateClear by remember { mutableStateOf(false) }
@@ -273,6 +274,11 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
                 if (symKind == SymKind.RADIAL) {
                     Text(stringResource(R.string.sym_segments_fmt, symSegs), color = c.text)
                     androidx.compose.material3.Slider(value = symSegs.toFloat(), onValueChange = { symSegs = it.toInt() }, valueRange = 2f..16f, steps = 13)
+                }
+                OutlinedButton(onClick = { perspMode = (perspMode + 1) % 4; view.setPerspective(perspMode) },
+                    modifier = Modifier.heightIn(min = d.minTarget).fillMaxWidth(), contentPadding = PaddingValues(2.dp)) {
+                    Text(stringResource(R.string.persp_fmt, stringResource(when (perspMode) {
+                        0 -> R.string.persp_off; 1 -> R.string.persp_one; 2 -> R.string.persp_two; else -> R.string.persp_three })), maxLines = 1)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     androidx.compose.material3.Checkbox(checked = rulerOn, onCheckedChange = { rulerOn = it; view.setRuler(it) })
