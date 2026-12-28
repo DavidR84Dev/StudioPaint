@@ -108,4 +108,10 @@
     <string name="blend_lighten">Осветление</string>
     <string name="blend_add">Сложение</string>
     <string name="alpha_lock">Блокировка альфа</string>
+    <string name="pressure_curve">Кривая нажима</string>
+    <string name="curve_linear">Линейная</string>
+    <string name="curve_soft">Мягкая</string>
+    <string name="curve_firm">Жёсткая</string>
+    <string name="curve_test">Попробуйте перо здесь: чем шире точка, тем больше краски.</string>
+    <string name="curve_readout">Последнее нажатие: вход %1$d%%, выход %2$d%%</string>
 </resources>

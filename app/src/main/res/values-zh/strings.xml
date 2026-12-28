@@ -108,4 +108,10 @@
     <string name="blend_lighten">变亮</string>
     <string name="blend_add">相加</string>
     <string name="alpha_lock">锁定透明度</string>
+    <string name="pressure_curve">压力曲线</string>
+    <string name="curve_linear">线性</string>
+    <string name="curve_soft">柔和</string>
+    <string name="curve_firm">偏硬</string>
+    <string name="curve_test">在此试笔：圆点越大，墨量越多。</string>
+    <string name="curve_readout">上次压力：输入 %1$d%%，输出 %2$d%%</string>
 </resources>

@@ -40,6 +40,7 @@ import app.studiopaint.canvas.BrushKind
 import app.studiopaint.canvas.CanvasView
 import app.studiopaint.canvas.DrawingState
 import app.studiopaint.canvas.LayerBlend
+import app.studiopaint.input.PressureCurve
 import app.studiopaint.project.ProjectStore
 import app.studiopaint.ui.theme.*
 import java.io.File
@@ -174,6 +175,9 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
     var eraser by remember { mutableStateOf(false) }
     var showPicker by remember { mutableStateOf(false) }
     var showExport by remember { mutableStateOf(false) }
+    val prefs = remember { ctx.getSharedPreferences("prefs", android.content.Context.MODE_PRIVATE) }
+    var curve by remember { mutableStateOf(PressureCurve.parse(prefs.getString("pressure_curve", null))) }
+    var showCurve by remember { mutableStateOf(false) }
     var gateMode by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
     var gateClear by remember { mutableStateOf(false) }
@@ -201,6 +205,7 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
     view.brushKind = brush
     view.eraserMode = eraser
     view.stabilization = if (kids) 0.2f else 0.5f
+    view.pressureCurve = if (kids) PressureCurve.LINEAR else curve
 
     Column(Modifier.fillMaxSize().background(c.canvasSurround).systemBarsPadding()) {
         // top bar: navigation and actions, always visible (scrolls sideways on narrow windows)
@@ -243,6 +248,9 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
                 androidx.compose.material3.Slider(value = opacity, onValueChange = { opacity = it }, valueRange = 0.1f..1f)
                 Text(stringResource(R.string.spacing_fmt, (spacing * 100).toInt()), color = c.text)
                 androidx.compose.material3.Slider(value = spacing, onValueChange = { spacing = it }, valueRange = 0f..2f)
+                OutlinedButton(onClick = { showCurve = true }, modifier = Modifier.heightIn(min = d.minTarget).fillMaxWidth()) {
+                    Text(stringResource(R.string.pressure_curve), maxLines = 1)
+                }
             }
             Text(stringResource(R.string.colour), color = c.text, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
             palette.take(if (kids) 8 else palette.size).chunked(4).forEach { rowColors ->
@@ -268,6 +276,7 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
         }
     }
 
+    if (showCurve) PressureCurveDialog(curve, { curve = it; prefs.edit().putString("pressure_curve", it.toString()).apply() }) { showCurve = false }
     if (showExport) ExportDialog({ jpg -> view.state?.let { saveToPictures(ctx, it.flatten(), jpg) } }) { showExport = false }
     if (gateMode) AdultGate(onPass = { gateMode = false; onSwitchMode() }, onDismiss = { gateMode = false })
     if (showPicker) ColorPickerDialog(color, { color = it; eraser = false }) { showPicker = false }

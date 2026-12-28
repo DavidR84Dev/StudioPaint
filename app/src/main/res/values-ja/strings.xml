@@ -108,4 +108,10 @@
     <string name="blend_lighten">明るく</string>
     <string name="blend_add">加算</string>
     <string name="alpha_lock">透明度をロック</string>
+    <string name="pressure_curve">筆圧カーブ</string>
+    <string name="curve_linear">リニア</string>
+    <string name="curve_soft">やわらかい</string>
+    <string name="curve_firm">かたい</string>
+    <string name="curve_test">ここでペンを試せます。点が大きいほどインクが多くなります。</string>
+    <string name="curve_readout">直前の筆圧：入力 %1$d%%、出力 %2$d%%</string>
 </resources>

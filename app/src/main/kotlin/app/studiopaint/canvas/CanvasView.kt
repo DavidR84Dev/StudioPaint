@@ -26,6 +26,7 @@ class CanvasView(context: Context) : View(context) {
     var eraserMode: Boolean = false
     var stabilization: Float = 0.5f
     var pressureMax: Float = 1f
+    var pressureCurve: PressureCurve = PressureCurve.LINEAR
 
     private val palm = PalmFilter()
     private val matrix = android.graphics.Matrix()      // document -> view
@@ -166,9 +167,9 @@ class CanvasView(context: Context) : View(context) {
         val y = if (h < 0) e.getY(i) else e.getHistoricalY(i, h)
         tmp[0] = x; tmp[1] = y
         inverse.mapPoints(tmp)
-        return if (h < 0) StrokePoint(tmp[0], tmp[1], Pressure.normalize(e.getPressure(i), pressureMax),
+        return if (h < 0) StrokePoint(tmp[0], tmp[1], pressureCurve.apply(Pressure.normalize(e.getPressure(i), pressureMax)),
             e.getAxisValue(MotionEvent.AXIS_TILT, i), e.eventTime)
-        else StrokePoint(tmp[0], tmp[1], Pressure.normalize(e.getHistoricalPressure(i, h), pressureMax),
+        else StrokePoint(tmp[0], tmp[1], pressureCurve.apply(Pressure.normalize(e.getHistoricalPressure(i, h), pressureMax)),
             e.getHistoricalAxisValue(MotionEvent.AXIS_TILT, i, h), e.getHistoricalEventTime(h))
     }
 

@@ -108,4 +108,10 @@
     <string name="blend_lighten">Éclaircir</string>
     <string name="blend_add">Addition</string>
     <string name="alpha_lock">Verrouiller l’alpha</string>
+    <string name="pressure_curve">Courbe de pression</string>
+    <string name="curve_linear">Linéaire</string>
+    <string name="curve_soft">Douce</string>
+    <string name="curve_firm">Ferme</string>
+    <string name="curve_test">Essayez le stylet ici : plus le point est large, plus il y a d’encre.</string>
+    <string name="curve_readout">Dernier appui : %1$d %% en entrée, %2$d %% en sortie</string>
 </resources>

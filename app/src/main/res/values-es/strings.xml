@@ -108,4 +108,10 @@
     <string name="blend_lighten">Aclarar</string>
     <string name="blend_add">Sumar</string>
     <string name="alpha_lock">Bloquear alfa</string>
+    <string name="pressure_curve">Curva de presión</string>
+    <string name="curve_linear">Lineal</string>
+    <string name="curve_soft">Suave</string>
+    <string name="curve_firm">Firme</string>
+    <string name="curve_test">Prueba el lápiz aquí: puntos más anchos, más tinta.</string>
+    <string name="curve_readout">Último toque: %1$d%% entra, %2$d%% sale</string>
 </resources>

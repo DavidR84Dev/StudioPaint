@@ -108,4 +108,10 @@
     <string name="blend_lighten">تفتيح</string>
     <string name="blend_add">إضافة</string>
     <string name="alpha_lock">قفل الشفافية</string>
+    <string name="pressure_curve">منحنى الضغط</string>
+    <string name="curve_linear">خطي</string>
+    <string name="curve_soft">ناعم</string>
+    <string name="curve_firm">صلب</string>
+    <string name="curve_test">جرّب القلم هنا: النقاط الأعرض تعني حبرًا أكثر.</string>
+    <string name="curve_readout">آخر ضغطة: دخل %1$d%%، خرج %2$d%%</string>
 </resources>

@@ -108,4 +108,10 @@
     <string name="blend_lighten">हल्का</string>
     <string name="blend_add">जोड़ें</string>
     <string name="alpha_lock">अल्फ़ा लॉक</string>
+    <string name="pressure_curve">दबाव वक्र</string>
+    <string name="curve_linear">रैखिक</string>
+    <string name="curve_soft">नरम</string>
+    <string name="curve_firm">कड़ा</string>
+    <string name="curve_test">यहाँ पेन आज़माएँ: चौड़े बिंदु यानी ज़्यादा स्याही।</string>
+    <string name="curve_readout">पिछला दबाव: इनपुट %1$d%%, आउटपुट %2$d%%</string>
 </resources>

@@ -110,4 +110,10 @@
     <string name="blend_lighten">Lighten</string>
     <string name="blend_add">Add</string>
     <string name="alpha_lock">Alpha lock</string>
+    <string name="pressure_curve">Pressure curve</string>
+    <string name="curve_linear">Linear</string>
+    <string name="curve_soft">Soft</string>
+    <string name="curve_firm">Firm</string>
+    <string name="curve_test">Try the pen here: wider dots mean more ink.</string>
+    <string name="curve_readout">Last press: %1$d%% in, %2$d%% out</string>
 </resources>
