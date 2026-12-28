@@ -447,6 +447,7 @@ private fun brushLabel(k: BrushKind): String = stringResource(when (k) {
     BrushKind.INK -> R.string.brush_ink
     BrushKind.MARKER -> R.string.brush_marker
     BrushKind.AIRBRUSH -> R.string.brush_airbrush
+    BrushKind.WATERCOLOR -> R.string.brush_watercolor
 })
 
 /** Layers get an English "Layer N" name when created; show it in the user's language. Names are stored unchanged. */

@@ -21,7 +21,7 @@ enum class LayerBlend(val mode: PorterDuff.Mode?) {
     companion object { fun of(name: String?): LayerBlend = values().firstOrNull { it.name == name } ?: NORMAL }
 }
 
-enum class BrushKind(val label: String) { PENCIL("Pencil"), INK("Ink"), MARKER("Marker"), AIRBRUSH("Airbrush") }
+enum class BrushKind(val label: String) { PENCIL("Pencil"), INK("Ink"), MARKER("Marker"), AIRBRUSH("Airbrush"), WATERCOLOR("Watercolor") }
 
 /** The stroke being drawn right now. Only the parameters and the last point are kept: undo uses tile diffs, not replay. */
 class Stroke(
@@ -29,7 +29,11 @@ class Stroke(
     val brush: BrushKind, val alpha: Float, var last: StrokePoint, val lock: Boolean = false,
     /** Distance between dabs as a fraction of the brush width; 0 = a continuous line. */
     val spacing: Float = 0f,
-) { var carry = 0f }
+) {
+    var carry = 0f
+    /** Watercolor only: this stroke's own "how much paint" per tile (grey = amount), merged with the max rule so a stroke never builds up on itself. */
+    val wash = HashMap<Long, Tile>()
+}
 
 /** One 256 x 256 block of pixels with the Canvas that draws into it. */
 class Tile(val bitmap: Bitmap) {
@@ -178,7 +182,8 @@ class DrawingState(width: Int, height: Int) {
         strokes.clear()
         for (i in 0 until symmetry.count) {
             symmetry.map(i, p.x, p.y, xy)
-            strokes += Stroke(active.id, color, size, erase, brush, alpha, p.copy(x = xy[0], y = xy[1]), lock = lock, spacing = spacing)
+            strokes += Stroke(active.id, color, size, erase, brush, alpha, p.copy(x = xy[0], y = xy[1]), lock = lock,
+                spacing = if (brush == BrushKind.WATERCOLOR && !erase && spacing <= 0f) 0.12f else spacing)
         }
         current = strokes[0]
         pending = Edit(active.id)
@@ -195,6 +200,7 @@ class DrawingState(width: Int, height: Int) {
             s.last = q
             drawSegment(s, prev, q)
         }
+        refreshWash()
     }
 
     fun commit() {
@@ -203,13 +209,13 @@ class DrawingState(width: Int, height: Int) {
             done += e; historyBytes += e.bytes
             while (historyBytes > HISTORY_BYTES && done.size > 1) historyBytes -= done.removeAt(0).bytes
         }
-        pending = null; current = null; strokes.clear()
+        washDirty.clear(); strokes.clear(); pending = null; current = null
     }
 
     /** Palm rejection or a gesture cancelled the stroke: put its tiles back as they were. */
     fun cancelCurrent() {
         pending?.let { swap(it) }
-        pending = null; current = null; strokes.clear()
+        washDirty.clear(); strokes.clear(); pending = null; current = null
     }
 
     fun undo() { if (done.isNotEmpty()) { val e = done.removeAt(done.lastIndex); swap(e); redoStack += e } }
@@ -299,6 +305,7 @@ class DrawingState(width: Int, height: Int) {
             BrushKind.PENCIL -> { w = s.baseSize * 0.5f * (0.2f + 0.8f * pr); alpha *= 0.55f + 0.45f * pr }
             BrushKind.INK -> w = s.baseSize * (0.1f + 0.9f * pr)
             BrushKind.MARKER -> { w = s.baseSize * 1.6f; paint.strokeCap = Paint.Cap.SQUARE }
+            BrushKind.WATERCOLOR -> w = widthOf(s, pr)
             BrushKind.AIRBRUSH -> {
                 w = s.baseSize * 1.5f * (0.3f + 0.7f * pr); alpha *= 0.3f
                 val r = maxOf(1f, w * 0.6f)
@@ -321,6 +328,7 @@ class DrawingState(width: Int, height: Int) {
         val w = configure(s, (a.pressure + b.pressure) / 2f)
         val keys = touch(layer, a, b, w * 1.5f + (if (paint.maskFilter != null) w * 1.5f else 0f) + 2f, !s.erase && !s.lock)
         if (keys.isEmpty()) { if (s.spacing > 0f) advanceDabs(s, a, b); return }
+        if (s.brush == BrushKind.WATERCOLOR && !s.erase) { drawWash(s, a, b, keys); return }
 
         if (s.spacing <= 0f) {
             for (k in keys) {
@@ -348,6 +356,69 @@ class DrawingState(width: Int, height: Int) {
         paint.style = Paint.Style.STROKE
     }
 
+    // ---- watercolor ----
+    private val washDirty = HashSet<Long>()
+    private val washPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.LIGHTEN) }
+    private val srcPaint = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC) }
+    private val clearPaint = Paint().apply { xfermode = clear }
+    private val noise: Bitmap by lazy {
+        val n = 128; val rnd = java.util.Random(7)
+        val b = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888)
+        val px = IntArray(n * n) { val g = 175 + rnd.nextInt(81); Color.rgb(g, g, g) }
+        b.setPixels(px, 0, n, 0, 0, n, n); b
+    }
+    private val noiseShader by lazy { android.graphics.BitmapShader(noise, android.graphics.Shader.TileMode.REPEAT, android.graphics.Shader.TileMode.REPEAT) }
+    private val shaderM = android.graphics.Matrix()
+
+    /** Stamp soft, grainy dabs of "amount of paint" into the stroke's own wash tiles. */
+    private fun drawWash(s: Stroke, a: StrokePoint, b: StrokePoint, keys: List<Long>) {
+        val list = advanceDabs(s, a, b)
+        for (k in keys) {
+            val wash = s.wash.getOrPut(k) { Tile.blank().also { it.bitmap.eraseColor(Color.BLACK) } }
+            val ox = (TileGrid.tx(k) * TileGrid.SIZE).toFloat(); val oy = (TileGrid.ty(k) * TileGrid.SIZE).toFloat()
+            shaderM.setTranslate(-ox, -oy); noiseShader.setLocalMatrix(shaderM)
+            washPaint.shader = noiseShader
+            for (d in list) {
+                val w = widthOf(s, d.pressure)
+                val r = w * 0.55f + 2f
+                if (d.x + r < ox || d.x - r > ox + TileGrid.SIZE || d.y + r < oy || d.y - r > oy + TileGrid.SIZE) continue
+                val v = (s.alpha * (0.2f + 0.5f * d.pressure)).coerceIn(0f, 1f)
+                val g = (v * 255f).toInt()
+                washPaint.colorFilter = android.graphics.LightingColorFilter(Color.rgb(g, g, g), 0)
+                val br = maxOf(1f, w * 0.12f)
+                if (blur == null || kotlin.math.abs(br - blurR) > 0.5f) { blur = BlurMaskFilter(br, BlurMaskFilter.Blur.NORMAL); blurR = br }
+                washPaint.maskFilter = blur
+                wash.canvas.drawCircle(d.x - ox, d.y - oy, maxOf(1f, w / 2f), washPaint)
+            }
+            washDirty += k
+        }
+    }
+
+    /** Layer tile = what it was before the stroke + every stroke's wash coloured and laid over it. */
+    private fun refreshWash() {
+        if (washDirty.isEmpty()) return
+        val layer = strokes.firstOrNull()?.let { s -> layers.firstOrNull { it.id == s.layerId } }
+        if (layer != null) for (k in washDirty) {
+            val t = layer.tiles[k] ?: continue
+            t.canvas.drawRect(0f, 0f, TileGrid.SIZE.toFloat(), TileGrid.SIZE.toFloat(), clearPaint)
+            pending?.tiles?.get(k)?.let { t.canvas.drawBitmap(it.bitmap, 0f, 0f, srcPaint) }
+            for (s in strokes) {
+                val w = s.wash[k] ?: continue
+                val r = Color.red(s.color).toFloat(); val gg = Color.green(s.color).toFloat(); val bb = Color.blue(s.color).toFloat()
+                val p = Paint().apply {
+                    colorFilter = android.graphics.ColorMatrixColorFilter(floatArrayOf(
+                        0f, 0f, 0f, 0f, r,
+                        0f, 0f, 0f, 0f, gg,
+                        0f, 0f, 0f, 0f, bb,
+                        1f, 0f, 0f, 0f, 0f))
+                    if (s.lock) xfermode = srcAtop
+                }
+                t.canvas.drawBitmap(w.bitmap, 0f, 0f, p)
+            }
+        }
+        washDirty.clear()
+    }
+
     /** Positions of the dabs along a segment; moves the stroke's carry so spacing is steady across segments. */
     private fun advanceDabs(s: Stroke, a: StrokePoint, b: StrokePoint): List<Dab> {
         dabs.clear()
@@ -370,6 +441,7 @@ class DrawingState(width: Int, height: Int) {
         BrushKind.INK -> s.baseSize * (0.1f + 0.9f * pr)
         BrushKind.MARKER -> s.baseSize * 1.6f
         BrushKind.AIRBRUSH -> s.baseSize * 1.5f * (0.3f + 0.7f * pr)
+        BrushKind.WATERCOLOR -> s.baseSize * 1.8f * (0.5f + 0.5f * pr)
     }
 
     companion object { const val HISTORY_BYTES = 96L * 1024 * 1024 }

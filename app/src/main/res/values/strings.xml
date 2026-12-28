@@ -125,4 +125,5 @@
     <string name="sym_radial">Radial</string>
     <string name="sym_segments_fmt">Segments: %1$d</string>
     <string name="ruler">Ruler (drag its ends with a finger)</string>
+    <string name="brush_watercolor">Watercolor</string>
 </resources>

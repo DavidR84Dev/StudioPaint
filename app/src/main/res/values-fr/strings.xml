@@ -123,4 +123,5 @@
     <string name="sym_radial">Radiale</string>
     <string name="sym_segments_fmt">Segments : %1$d</string>
     <string name="ruler">Règle (déplacez ses extrémités au doigt)</string>
+    <string name="brush_watercolor">Aquarelle</string>
 </resources>
