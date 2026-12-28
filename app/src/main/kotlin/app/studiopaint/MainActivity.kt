@@ -181,6 +181,7 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
     var curve by remember { mutableStateOf(PressureCurve.parse(prefs.getString("pressure_curve", null))) }
     var showCurve by remember { mutableStateOf(false) }
     var showCalib by remember { mutableStateOf(false) }
+    var showMannequin by remember { mutableStateOf(false) }
     var pMax by remember { mutableFloatStateOf(prefs.getFloat("pressure_max", 1f)) }
     var pMin by remember { mutableFloatStateOf(prefs.getFloat("pressure_min", 0f)) }
     var symKind by remember { mutableStateOf(SymKind.OFF) }
@@ -307,11 +308,20 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
                 Box(Modifier.size(20.dp).background(Color(color), CircleShape).border(1.dp, c.border, CircleShape))
                 Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.more_colours))
             }
+            OutlinedButton(onClick = { showMannequin = true }, modifier = Modifier.heightIn(min = d.minTarget).fillMaxWidth()) {
+                Text(stringResource(R.string.mannequin), maxLines = 1)
+            }
             if (!kids) key(version) { view.state?.let { LayersPanel(it, d.minTarget, view) { version++ } } }
         }
         }
     }
 
+    if (showMannequin) MannequinDialog(kids, { render ->
+        view.state?.let { st ->
+            val bmp = render(st.width, st.height)
+            st.addImageLayer("Mannequin", bmp, 0.55f); view.invalidate(); version++
+        }
+    }) { showMannequin = false }
     if (showCalib) PenCalibrationDialog(pMin, pMax, { lo, hi -> pMin = lo; pMax = hi; prefs.edit().putFloat("pressure_min", lo).putFloat("pressure_max", hi).apply() }) { showCalib = false }
     if (showCurve) PressureCurveDialog(curve, { curve = it; prefs.edit().putString("pressure_curve", it.toString()).apply() }) { showCurve = false }
     if (showExport) ExportDialog({ jpg -> view.state?.let { saveToPictures(ctx, it.flatten(), jpg) } }) { showExport = false }

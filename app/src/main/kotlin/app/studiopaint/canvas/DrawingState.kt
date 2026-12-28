@@ -152,6 +152,11 @@ class DrawingState(width: Int, height: Int) {
         val l = Layer(nextId++, "Lines"); l.lineArt = true; l.adopt(bitmap)
         layers += l
     }
+    /** Puts an image (already document-sized) in a new layer above the active one, without changing which layer is active. */
+    fun addImageLayer(name: String, bitmap: Bitmap, opacity: Float) {
+        val l = Layer(nextId++, name); l.opacity = opacity; l.adopt(bitmap)
+        layers.add(activeIndex + 1, l)
+    }
     val hasLineArt: Boolean get() = layers.any { it.lineArt }
 
     /**
