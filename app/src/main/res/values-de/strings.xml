@@ -170,4 +170,15 @@
     <string name="axis_bend">Beugung</string>
     <string name="axis_twist">Drehung</string>
     <string name="axis_swing">Schwung</string>
+    <string name="relief">Relief</string>
+    <string name="relief_raise">Anheben</string>
+    <string name="relief_lower">Absenken</string>
+    <string name="relief_smooth">Glätten</string>
+    <string name="relief_flatten">Ebnen</string>
+    <string name="relief_size_fmt">Pinselgröße: %1$d%%</string>
+    <string name="relief_strength_fmt">Stärke: %1$d%%</string>
+    <string name="relief_view3d">3D-Ansicht</string>
+    <string name="relief_hint_map">Auf der Karte ziehen, um zu modellieren. Heller = höher.</string>
+    <string name="relief_hint_3d">Ziehen, um das Modell zu drehen.</string>
+    <string name="relief_reset">Alles ebnen</string>
 </resources>

@@ -170,4 +170,15 @@
     <string name="axis_bend">Flexão</string>
     <string name="axis_twist">Giro</string>
     <string name="axis_swing">Balanço</string>
+    <string name="relief">Relevo</string>
+    <string name="relief_raise">Elevar</string>
+    <string name="relief_lower">Baixar</string>
+    <string name="relief_smooth">Suavizar</string>
+    <string name="relief_flatten">Nivelar</string>
+    <string name="relief_size_fmt">Tamanho do pincel: %1$d%%</string>
+    <string name="relief_strength_fmt">Força: %1$d%%</string>
+    <string name="relief_view3d">Vista 3D</string>
+    <string name="relief_hint_map">Arraste no mapa para esculpir. Mais claro = mais alto.</string>
+    <string name="relief_hint_3d">Arraste para girar o modelo.</string>
+    <string name="relief_reset">Nivelar tudo</string>
 </resources>

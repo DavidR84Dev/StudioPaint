@@ -170,4 +170,15 @@
     <string name="axis_bend">Сгиб</string>
     <string name="axis_twist">Поворот</string>
     <string name="axis_swing">Мах</string>
+    <string name="relief">Рельеф</string>
+    <string name="relief_raise">Поднять</string>
+    <string name="relief_lower">Опустить</string>
+    <string name="relief_smooth">Сгладить</string>
+    <string name="relief_flatten">Выровнять</string>
+    <string name="relief_size_fmt">Размер кисти: %1$d%%</string>
+    <string name="relief_strength_fmt">Сила: %1$d%%</string>
+    <string name="relief_view3d">3D-вид</string>
+    <string name="relief_hint_map">Проводите по карте, чтобы лепить. Светлее = выше.</string>
+    <string name="relief_hint_3d">Перетащите, чтобы повернуть модель.</string>
+    <string name="relief_reset">Выровнять всё</string>
 </resources>

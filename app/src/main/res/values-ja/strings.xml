@@ -170,4 +170,15 @@
     <string name="axis_bend">曲げ</string>
     <string name="axis_twist">ねじり</string>
     <string name="axis_swing">スイング</string>
+    <string name="relief">レリーフ</string>
+    <string name="relief_raise">盛り上げ</string>
+    <string name="relief_lower">へこませ</string>
+    <string name="relief_smooth">なめらか</string>
+    <string name="relief_flatten">平らに</string>
+    <string name="relief_size_fmt">ブラシサイズ：%1$d%%</string>
+    <string name="relief_strength_fmt">強さ：%1$d%%</string>
+    <string name="relief_view3d">3D 表示</string>
+    <string name="relief_hint_map">マップ上をドラッグして造形します。明るいほど高くなります。</string>
+    <string name="relief_hint_3d">ドラッグしてモデルを回転します。</string>
+    <string name="relief_reset">すべて平らに</string>
 </resources>

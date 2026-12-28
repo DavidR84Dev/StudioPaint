@@ -170,4 +170,15 @@
     <string name="axis_bend">मोड़</string>
     <string name="axis_twist">घुमाव</string>
     <string name="axis_swing">झूला</string>
+    <string name="relief">उभार</string>
+    <string name="relief_raise">ऊँचा करें</string>
+    <string name="relief_lower">नीचा करें</string>
+    <string name="relief_smooth">चिकना करें</string>
+    <string name="relief_flatten">समतल करें</string>
+    <string name="relief_size_fmt">ब्रश आकार: %1$d%%</string>
+    <string name="relief_strength_fmt">ताकत: %1$d%%</string>
+    <string name="relief_view3d">3D दृश्य</string>
+    <string name="relief_hint_map">तराशने के लिए नक्शे पर खींचें। हल्का = ऊँचा।</string>
+    <string name="relief_hint_3d">मॉडल घुमाने के लिए खींचें।</string>
+    <string name="relief_reset">सब समतल करें</string>
 </resources>

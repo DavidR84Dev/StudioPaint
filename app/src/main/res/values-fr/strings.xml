@@ -170,4 +170,15 @@
     <string name="axis_bend">Flexion</string>
     <string name="axis_twist">Rotation</string>
     <string name="axis_swing">Balancement</string>
+    <string name="relief">Relief</string>
+    <string name="relief_raise">Élever</string>
+    <string name="relief_lower">Abaisser</string>
+    <string name="relief_smooth">Lisser</string>
+    <string name="relief_flatten">Aplanir</string>
+    <string name="relief_size_fmt">Taille du pinceau : %1$d %%</string>
+    <string name="relief_strength_fmt">Force : %1$d %%</string>
+    <string name="relief_view3d">Vue 3D</string>
+    <string name="relief_hint_map">Faites glisser sur la carte pour sculpter. Plus clair = plus haut.</string>
+    <string name="relief_hint_3d">Faites glisser pour tourner le modèle.</string>
+    <string name="relief_reset">Tout aplanir</string>
 </resources>

@@ -172,4 +172,15 @@
     <string name="axis_bend">Bend</string>
     <string name="axis_twist">Twist</string>
     <string name="axis_swing">Swing</string>
+    <string name="relief">Relief</string>
+    <string name="relief_raise">Raise</string>
+    <string name="relief_lower">Lower</string>
+    <string name="relief_smooth">Smooth</string>
+    <string name="relief_flatten">Flatten</string>
+    <string name="relief_size_fmt">Brush size: %1$d%%</string>
+    <string name="relief_strength_fmt">Strength: %1$d%%</string>
+    <string name="relief_view3d">3D view</string>
+    <string name="relief_hint_map">Drag on the map to sculpt. Lighter = higher.</string>
+    <string name="relief_hint_3d">Drag to turn the model.</string>
+    <string name="relief_reset">Flatten everything</string>
 </resources>

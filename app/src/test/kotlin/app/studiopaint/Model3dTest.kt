@@ -61,3 +61,33 @@ class Model3dTest {
         assertEquals(0f, q.x, 0.001f); assertEquals(-1f, q.z, 0.001f)
     }
 }
+
+class ReliefTest {
+    @Test fun raiseBuildsAHillAndLowerClampsAtZero() {
+        val r = app.studiopaint.model3d.Relief(32)
+        repeat(10) { r.apply(app.studiopaint.model3d.Relief.Tool.RAISE, 0.5f, 0.5f, 0.2f, 1f) }
+        assertTrue(r.at(16, 16) > 0.2f); assertTrue(r.at(0, 0) == 0f)
+        repeat(100) { r.apply(app.studiopaint.model3d.Relief.Tool.LOWER, 0.5f, 0.5f, 0.3f, 1f) }
+        assertEquals(0f, r.at(16, 16), 0f)
+    }
+    @Test fun smoothLowersAPeakAndFlattenLevelsIt() {
+        val r = app.studiopaint.model3d.Relief(32)
+        repeat(20) { r.apply(app.studiopaint.model3d.Relief.Tool.RAISE, 0.5f, 0.5f, 0.1f, 1f) }
+        val peak = r.at(16, 16)
+        repeat(5) { r.apply(app.studiopaint.model3d.Relief.Tool.SMOOTH, 0.5f, 0.5f, 0.15f, 1f) }
+        assertTrue(r.at(16, 16) < peak)
+        assertTrue(r.h.all { it in 0f..1f })
+    }
+    @Test fun flatMapHasUpwardNormals() {
+        val n = app.studiopaint.model3d.Relief(16).normal(8, 8, 0.35f); assertEquals(1f, n.y, 0.001f)
+    }
+    @Test fun meshIsASealedSolidWithValidIndices() {
+        val r = app.studiopaint.model3d.Relief(16)
+        r.apply(app.studiopaint.model3d.Relief.Tool.RAISE, 0.5f, 0.5f, 0.3f, 1f)
+        val m = r.mesh()
+        assertEquals(16 * 16 + 4 * 15 * 4 + 4, m.vertexCount)
+        assertEquals(2 * 15 * 15 + 4 * 15 * 2 + 2, m.triangleCount)
+        assertTrue(m.indices.all { it in 0 until m.vertexCount }); assertTrue(m.normals.none { it.isNaN() })
+        assertTrue(MeshExport.obj(m).lines().count { it.startsWith("f ") } == m.triangleCount)
+    }
+}

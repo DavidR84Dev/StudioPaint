@@ -170,4 +170,15 @@
     <string name="axis_bend">弯曲</string>
     <string name="axis_twist">扭转</string>
     <string name="axis_swing">摆动</string>
+    <string name="relief">浮雕</string>
+    <string name="relief_raise">抬高</string>
+    <string name="relief_lower">降低</string>
+    <string name="relief_smooth">平滑</string>
+    <string name="relief_flatten">压平</string>
+    <string name="relief_size_fmt">笔刷大小：%1$d%%</string>
+    <string name="relief_strength_fmt">力度：%1$d%%</string>
+    <string name="relief_view3d">3D 视图</string>
+    <string name="relief_hint_map">在地图上拖动进行雕刻。越亮越高。</string>
+    <string name="relief_hint_3d">拖动以旋转模型。</string>
+    <string name="relief_reset">全部压平</string>
 </resources>

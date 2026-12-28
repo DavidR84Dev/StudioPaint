@@ -170,4 +170,15 @@
     <string name="axis_bend">ثني</string>
     <string name="axis_twist">التواء</string>
     <string name="axis_swing">تأرجح</string>
+    <string name="relief">نقش بارز</string>
+    <string name="relief_raise">رفع</string>
+    <string name="relief_lower">خفض</string>
+    <string name="relief_smooth">تنعيم</string>
+    <string name="relief_flatten">تسوية</string>
+    <string name="relief_size_fmt">حجم الفرشاة: %1$d%%</string>
+    <string name="relief_strength_fmt">القوة: %1$d%%</string>
+    <string name="relief_view3d">عرض ثلاثي الأبعاد</string>
+    <string name="relief_hint_map">اسحب على الخريطة للنحت. الأفتح = الأعلى.</string>
+    <string name="relief_hint_3d">اسحب لتدوير النموذج.</string>
+    <string name="relief_reset">تسوية الكل</string>
 </resources>
