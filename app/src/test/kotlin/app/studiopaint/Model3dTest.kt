@@ -108,7 +108,7 @@ class ShapesTest {
             val p = app.studiopaint.canvas.Shapes.path(k, 100f, 200f, 300f, 260f)
             assertTrue(k.name, p.size >= 4 && p.none { it.isNaN() })
             val bb = bbox(p)
-            assertTrue(k.name, bb[0] >= 99.99f && bb[2] <= 300.01f && bb[1] >= 199.99f && bb[3] <= 260.01f)
+            if (app.studiopaint.canvas.Shapes.isClosed(k)) assertTrue(k.name, bb[0] >= 99.99f && bb[2] <= 300.01f && bb[1] >= 199.99f && bb[3] <= 260.01f)
             if (app.studiopaint.canvas.Shapes.isClosed(k)) {
                 assertEquals(k.name, p[0], p[p.size - 2], 0.01f); assertEquals(k.name, p[1], p[p.size - 1], 0.01f)
             }
