@@ -114,4 +114,13 @@
     <string name="curve_firm">कड़ा</string>
     <string name="curve_test">यहाँ पेन आज़माएँ: चौड़े बिंदु यानी ज़्यादा स्याही।</string>
     <string name="curve_readout">पिछला दबाव: इनपुट %1$d%%, आउटपुट %2$d%%</string>
+    <string name="guides">गाइड</string>
+    <string name="sym_fmt">समरूपता: %1$s</string>
+    <string name="sym_off">बंद</string>
+    <string name="sym_vertical">ऊर्ध्वाधर दर्पण</string>
+    <string name="sym_horizontal">क्षैतिज दर्पण</string>
+    <string name="sym_both">दोनों अक्ष</string>
+    <string name="sym_radial">रेडियल</string>
+    <string name="sym_segments_fmt">खंड: %1$d</string>
+    <string name="ruler">रूलर (सिरों को उँगली से खींचें)</string>
 </resources>

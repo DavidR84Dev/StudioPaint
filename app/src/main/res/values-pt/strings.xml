@@ -114,4 +114,13 @@
     <string name="curve_firm">Firme</string>
     <string name="curve_test">Teste a caneta aqui: pontos maiores, mais tinta.</string>
     <string name="curve_readout">Último toque: entra %1$d%%, sai %2$d%%</string>
+    <string name="guides">Guias</string>
+    <string name="sym_fmt">Simetria: %1$s</string>
+    <string name="sym_off">Desligada</string>
+    <string name="sym_vertical">Espelho vertical</string>
+    <string name="sym_horizontal">Espelho horizontal</string>
+    <string name="sym_both">Ambos os eixos</string>
+    <string name="sym_radial">Radial</string>
+    <string name="sym_segments_fmt">Segmentos: %1$d</string>
+    <string name="ruler">Régua (arraste as pontas com o dedo)</string>
 </resources>

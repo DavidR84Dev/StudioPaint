@@ -114,4 +114,13 @@
     <string name="curve_firm">Жёсткая</string>
     <string name="curve_test">Попробуйте перо здесь: чем шире точка, тем больше краски.</string>
     <string name="curve_readout">Последнее нажатие: вход %1$d%%, выход %2$d%%</string>
+    <string name="guides">Направляющие</string>
+    <string name="sym_fmt">Симметрия: %1$s</string>
+    <string name="sym_off">Выкл.</string>
+    <string name="sym_vertical">Вертикальное зеркало</string>
+    <string name="sym_horizontal">Горизонтальное зеркало</string>
+    <string name="sym_both">Обе оси</string>
+    <string name="sym_radial">Радиальная</string>
+    <string name="sym_segments_fmt">Сегменты: %1$d</string>
+    <string name="ruler">Линейка (двигайте концы пальцем)</string>
 </resources>

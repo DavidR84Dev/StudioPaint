@@ -10,6 +10,7 @@ import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.Rect
 import app.studiopaint.input.StrokePoint
+import app.studiopaint.input.Symmetry
 
 /** How a layer mixes with what is under it. Normal = null. */
 enum class LayerBlend(val mode: PorterDuff.Mode?) {
@@ -167,17 +168,33 @@ class DrawingState(width: Int, height: Int) {
     }
 
     // ---- drawing ----
+    /** Set before [begin]: every stroke is repeated by the symmetry (one copy when off). */
+    var symmetry = Symmetry()
+    private val strokes = ArrayList<Stroke>()
+    private val xy = FloatArray(2)
+
     fun begin(color: Int, size: Float, erase: Boolean, brush: BrushKind, alpha: Float, p: StrokePoint, spacing: Float = 0f) {
-        current = Stroke(active.id, color, size, erase, brush, alpha, p, lock = active.alphaLock && !erase, spacing = spacing)
+        val lock = active.alphaLock && !erase
+        strokes.clear()
+        for (i in 0 until symmetry.count) {
+            symmetry.map(i, p.x, p.y, xy)
+            strokes += Stroke(active.id, color, size, erase, brush, alpha, p.copy(x = xy[0], y = xy[1]), lock = lock, spacing = spacing)
+        }
+        current = strokes[0]
         pending = Edit(active.id)
         redoStack.forEach { historyBytes -= it.bytes }; redoStack.clear()
     }
 
     fun extend(p: StrokePoint) {
-        val s = current ?: return
-        val prev = s.last
-        s.last = p
-        drawSegment(s, prev, p)
+        if (current == null) return
+        for (i in strokes.indices) {
+            val s = strokes[i]
+            symmetry.map(i, p.x, p.y, xy)
+            val q = p.copy(x = xy[0], y = xy[1])
+            val prev = s.last
+            s.last = q
+            drawSegment(s, prev, q)
+        }
     }
 
     fun commit() {
@@ -186,13 +203,13 @@ class DrawingState(width: Int, height: Int) {
             done += e; historyBytes += e.bytes
             while (historyBytes > HISTORY_BYTES && done.size > 1) historyBytes -= done.removeAt(0).bytes
         }
-        pending = null; current = null
+        pending = null; current = null; strokes.clear()
     }
 
     /** Palm rejection or a gesture cancelled the stroke: put its tiles back as they were. */
     fun cancelCurrent() {
         pending?.let { swap(it) }
-        pending = null; current = null
+        pending = null; current = null; strokes.clear()
     }
 
     fun undo() { if (done.isNotEmpty()) { val e = done.removeAt(done.lastIndex); swap(e); redoStack += e } }

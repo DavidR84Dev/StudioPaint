@@ -106,3 +106,41 @@ class PressureCurveTest {
         assertEquals(1f, PressureCurve.SOFT.apply(3f), 0f); assertEquals(0f, PressureCurve.SOFT.apply(-1f), 0f)
     }
 }
+
+class GuidesTest {
+    private fun m(s: Symmetry, i: Int, x: Float, y: Float): Pair<Float, Float> { val o = FloatArray(2); s.map(i, x, y, o); return o[0] to o[1] }
+    @Test fun offHasOneCopyAndKeepsThePoint() {
+        val s = Symmetry(SymKind.OFF); assertEquals(1, s.count); assertEquals(3f to 4f, m(s, 0, 3f, 4f))
+    }
+    @Test fun verticalMirrorReflectsX() {
+        val s = Symmetry(SymKind.MIRROR_V, cx = 100f, cy = 50f)
+        assertEquals(2, s.count); assertEquals(60f to 7f, m(s, 0, 60f, 7f)); assertEquals(140f to 7f, m(s, 1, 60f, 7f))
+    }
+    @Test fun horizontalMirrorReflectsY() {
+        val s = Symmetry(SymKind.MIRROR_H, cx = 100f, cy = 50f)
+        assertEquals(60f to 20f, m(s, 0, 60f, 20f)); assertEquals(60f to 80f, m(s, 1, 60f, 20f))
+    }
+    @Test fun quadGivesFourCornersOfTheSameRectangle() {
+        val s = Symmetry(SymKind.QUAD, cx = 10f, cy = 10f)
+        assertEquals(4, s.count)
+        val pts = (0 until 4).map { m(s, it, 4f, 3f) }.toSet()
+        assertEquals(setOf(4f to 3f, 16f to 3f, 4f to 17f, 16f to 17f), pts)
+    }
+    @Test fun radialRotatesAroundTheCentre() {
+        val s = Symmetry(SymKind.RADIAL, segments = 4, cx = 0f, cy = 0f)
+        assertEquals(4, s.count)
+        val p = m(s, 1, 10f, 0f); assertEquals(0f, p.first, 0.001f); assertEquals(10f, p.second, 0.001f)
+        val q = m(s, 2, 10f, 0f); assertEquals(-10f, q.first, 0.001f); assertEquals(0f, q.second, 0.001f)
+    }
+    @Test fun segmentsAreClamped() {
+        assertEquals(2, Symmetry(SymKind.RADIAL, segments = 0).count); assertEquals(16, Symmetry(SymKind.RADIAL, segments = 99).count)
+    }
+    @Test fun rulerProjectsOntoItsLine() {
+        val r = Ruler(0f, 0f, 10f, 0f); val o = FloatArray(2)
+        r.project(4f, 7f, o); assertEquals(4f, o[0], 0.001f); assertEquals(0f, o[1], 0.001f)
+        val d = Ruler(0f, 0f, 10f, 10f); d.project(10f, 0f, o); assertEquals(5f, o[0], 0.001f); assertEquals(5f, o[1], 0.001f)
+    }
+    @Test fun degenerateRulerLeavesPointsAlone() {
+        val o = FloatArray(2); Ruler(3f, 3f, 3f, 3f).project(9f, 1f, o); assertEquals(9f, o[0], 0f); assertEquals(1f, o[1], 0f)
+    }
+}

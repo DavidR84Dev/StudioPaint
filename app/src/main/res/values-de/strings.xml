@@ -114,4 +114,13 @@
     <string name="curve_firm">Fest</string>
     <string name="curve_test">Stift hier testen: breitere Punkte bedeuten mehr Farbe.</string>
     <string name="curve_readout">Letzter Druck: %1$d%% rein, %2$d%% raus</string>
+    <string name="guides">Hilfslinien</string>
+    <string name="sym_fmt">Symmetrie: %1$s</string>
+    <string name="sym_off">Aus</string>
+    <string name="sym_vertical">Vertikal spiegeln</string>
+    <string name="sym_horizontal">Horizontal spiegeln</string>
+    <string name="sym_both">Beide Achsen</string>
+    <string name="sym_radial">Radial</string>
+    <string name="sym_segments_fmt">Segmente: %1$d</string>
+    <string name="ruler">Lineal (Enden mit dem Finger ziehen)</string>
 </resources>

@@ -114,4 +114,13 @@
     <string name="curve_firm">صلب</string>
     <string name="curve_test">جرّب القلم هنا: النقاط الأعرض تعني حبرًا أكثر.</string>
     <string name="curve_readout">آخر ضغطة: دخل %1$d%%، خرج %2$d%%</string>
+    <string name="guides">الأدلة</string>
+    <string name="sym_fmt">التناظر: %1$s</string>
+    <string name="sym_off">إيقاف</string>
+    <string name="sym_vertical">مرآة عمودية</string>
+    <string name="sym_horizontal">مرآة أفقية</string>
+    <string name="sym_both">المحوران</string>
+    <string name="sym_radial">شعاعي</string>
+    <string name="sym_segments_fmt">الأجزاء: %1$d</string>
+    <string name="ruler">مسطرة (اسحب طرفيها بإصبعك)</string>
 </resources>

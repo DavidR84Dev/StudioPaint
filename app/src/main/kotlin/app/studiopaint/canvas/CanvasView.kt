@@ -26,6 +26,81 @@ class CanvasView(context: Context) : View(context) {
     var eraserMode: Boolean = false
     var stabilization: Float = 0.5f
     var pressureMax: Float = 1f
+    var symKind: SymKind = SymKind.OFF
+    var symSegments: Int = 6
+    /** The ruler line, or null when the ruler is off. Strokes are projected onto it. */
+    var ruler: Ruler? = null
+        private set
+    private var symCx = Float.NaN
+    private var symCy = Float.NaN
+    private var grab = -1
+    private val guidePaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { style = android.graphics.Paint.Style.STROKE }
+    private val guideFill = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { style = android.graphics.Paint.Style.FILL }
+    private val snapTmp = FloatArray(2)
+
+    fun setRuler(on: Boolean) {
+        if (!on) { ruler = null; invalidate(); return }
+        if (ruler != null) return
+        tmp[0] = width / 2f; tmp[1] = height / 2f; inverse.mapPoints(tmp)
+        val half = 200f / scaleOf(matrix).coerceAtLeast(0.01f)
+        ruler = Ruler(tmp[0] - half, tmp[1], tmp[0] + half, tmp[1]); invalidate()
+    }
+
+    private fun snap(p: StrokePoint): StrokePoint {
+        val r = ruler ?: return p
+        r.project(p.x, p.y, snapTmp)
+        return p.copy(x = snapTmp[0], y = snapTmp[1])
+    }
+
+    /** Finger drag on a ruler end moves it; returns true when the event was used. */
+    private fun handleRulerTouch(e: MotionEvent): Boolean {
+        val r = ruler ?: return false
+        if (grab < 0) {
+            if (e.actionMasked != MotionEvent.ACTION_DOWN || e.getToolType(0) != MotionEvent.TOOL_TYPE_FINGER) return false
+            val pts = floatArrayOf(r.ax, r.ay, r.bx, r.by); matrix.mapPoints(pts)
+            val rad = 30f * resources.displayMetrics.density
+            val da = Math.hypot((e.x - pts[0]).toDouble(), (e.y - pts[1]).toDouble())
+            val db = Math.hypot((e.x - pts[2]).toDouble(), (e.y - pts[3]).toDouble())
+            grab = if (da <= rad && da <= db) 0 else if (db <= rad) 1 else return false
+            return true
+        }
+        when (e.actionMasked) {
+            MotionEvent.ACTION_MOVE -> {
+                tmp[0] = e.x; tmp[1] = e.y; inverse.mapPoints(tmp)
+                if (grab == 0) { r.ax = tmp[0]; r.ay = tmp[1] } else { r.bx = tmp[0]; r.by = tmp[1] }
+                invalidate()
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> grab = -1
+        }
+        return true
+    }
+
+    private fun drawGuides(c: Canvas, st: DrawingState) {
+        val sc = scaleOf(matrix).coerceAtLeast(0.01f)
+        guidePaint.strokeWidth = 2f / sc
+        guidePaint.color = Color.argb(170, 0, 200, 220)
+        val w = st.width.toFloat(); val h = st.height.toFloat()
+        if (symKind != SymKind.OFF) {
+            val cx = symCx.takeUnless { it.isNaN() } ?: (w / 2f); val cy = symCy.takeUnless { it.isNaN() } ?: (h / 2f)
+            if (symKind == SymKind.MIRROR_V || symKind == SymKind.QUAD) c.drawLine(cx, 0f, cx, h, guidePaint)
+            if (symKind == SymKind.MIRROR_H || symKind == SymKind.QUAD) c.drawLine(0f, cy, w, cy, guidePaint)
+            if (symKind == SymKind.RADIAL) {
+                val len = Math.hypot(w.toDouble(), h.toDouble()).toFloat()
+                for (i in 0 until symSegments.coerceIn(2, 16)) {
+                    val a = 2.0 * Math.PI * i / symSegments.coerceIn(2, 16)
+                    c.drawLine(cx, cy, cx + (len * Math.cos(a)).toFloat(), cy + (len * Math.sin(a)).toFloat(), guidePaint)
+                }
+            }
+        }
+        ruler?.let { r ->
+            guidePaint.color = Color.argb(220, 255, 140, 0)
+            val dx = r.bx - r.ax; val dy = r.by - r.ay; val l = Math.hypot(dx.toDouble(), dy.toDouble()).toFloat().coerceAtLeast(1e-3f)
+            val ux = dx / l * 20000f; val uy = dy / l * 20000f
+            c.drawLine(r.ax - ux, r.ay - uy, r.bx + ux, r.by + uy, guidePaint)
+            guideFill.color = Color.argb(230, 255, 140, 0)
+            c.drawCircle(r.ax, r.ay, 14f / sc, guideFill); c.drawCircle(r.bx, r.by, 14f / sc, guideFill)
+        }
+    }
     var pressureCurve: PressureCurve = PressureCurve.LINEAR
 
     private val palm = PalmFilter()
@@ -44,7 +119,7 @@ class CanvasView(context: Context) : View(context) {
 
     /** Open an existing document. Called before the first layout; grows to the view size if needed. */
     fun setDocument(s: DrawingState) {
-        state = s
+        state = s; symCx = Float.NaN; symCy = Float.NaN
         if (width > 0 && height > 0) s.ensureSize(width, height)
         invalidate(); onChanged?.invoke()
     }
@@ -66,6 +141,7 @@ class CanvasView(context: Context) : View(context) {
         c.drawRect(6f, 6f, st.width + 6f, st.height + 6f, shadow)
         c.drawRect(0f, 0f, st.width.toFloat(), st.height.toFloat(), paper)
         st.composite(c)
+        drawGuides(c, st)
         c.restore()
         if (lastMoveTime != 0L) {   // pen event -> end of our drawing, a software-side latency figure
             val ms = android.os.SystemClock.uptimeMillis() - lastMoveTime
@@ -104,6 +180,7 @@ class CanvasView(context: Context) : View(context) {
 
     override fun onTouchEvent(e: MotionEvent): Boolean {
         val st = state ?: return false
+        if (handleRulerTouch(e)) return true
         if (handleNavigation(e, st)) return true
         val idx = e.actionIndex
         val tool = toolOf(e, idx)
@@ -128,21 +205,23 @@ class CanvasView(context: Context) : View(context) {
             Phase.DOWN -> if (activePointerId == -1) {
                 activePointerId = e.getPointerId(idx)
                 stabilizer = Stabilizer(stabilization)
-                val p = stabilizer!!.next(point(e, idx, -1))
+                val p = snap(stabilizer!!.next(point(e, idx, -1)))
+                if (symCx.isNaN()) { symCx = st.width / 2f; symCy = st.height / 2f }
+                st.symmetry = Symmetry(symKind, symSegments, symCx, symCy)
                 st.begin(brushColor, brushSize, eraserMode || tool == Tool.ERASER, brushKind, brushAlpha, p, brushSpacing)
                 parent?.requestDisallowInterceptTouchEvent(true)
             }
             Phase.MOVE -> if (activePointerId != -1) {
                 val i = e.findPointerIndex(activePointerId)
                 if (i >= 0) {
-                    for (h in 0 until e.historySize) st.extend(stabilizer!!.next(point(e, i, h)))
-                    st.extend(stabilizer!!.next(point(e, i, -1)))
+                    for (h in 0 until e.historySize) st.extend(snap(stabilizer!!.next(point(e, i, h))))
+                    st.extend(snap(stabilizer!!.next(point(e, i, -1))))
                     lastMoveTime = e.eventTime
                     invalidate()
                 }
             }
             Phase.UP -> if (e.getPointerId(idx) == activePointerId) {
-                stabilizer?.finish()?.forEach { st.extend(it) }
+                stabilizer?.finish()?.forEach { st.extend(snap(it)) }
                 st.commit(); stabilizer = null; activePointerId = -1
                 invalidate(); onChanged?.invoke()
             }

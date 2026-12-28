@@ -114,4 +114,13 @@
     <string name="curve_firm">かたい</string>
     <string name="curve_test">ここでペンを試せます。点が大きいほどインクが多くなります。</string>
     <string name="curve_readout">直前の筆圧：入力 %1$d%%、出力 %2$d%%</string>
+    <string name="guides">ガイド</string>
+    <string name="sym_fmt">対称：%1$s</string>
+    <string name="sym_off">オフ</string>
+    <string name="sym_vertical">左右反転</string>
+    <string name="sym_horizontal">上下反転</string>
+    <string name="sym_both">両軸</string>
+    <string name="sym_radial">放射</string>
+    <string name="sym_segments_fmt">分割数：%1$d</string>
+    <string name="ruler">定規（指で両端をドラッグ）</string>
 </resources>

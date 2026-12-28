@@ -114,4 +114,13 @@
     <string name="curve_firm">偏硬</string>
     <string name="curve_test">在此试笔：圆点越大，墨量越多。</string>
     <string name="curve_readout">上次压力：输入 %1$d%%，输出 %2$d%%</string>
+    <string name="guides">辅助线</string>
+    <string name="sym_fmt">对称：%1$s</string>
+    <string name="sym_off">关</string>
+    <string name="sym_vertical">垂直镜像</string>
+    <string name="sym_horizontal">水平镜像</string>
+    <string name="sym_both">双轴</string>
+    <string name="sym_radial">放射</string>
+    <string name="sym_segments_fmt">分段：%1$d</string>
+    <string name="ruler">直尺（用手指拖动两端）</string>
 </resources>

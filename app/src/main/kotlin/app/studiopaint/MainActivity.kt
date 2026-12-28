@@ -41,6 +41,7 @@ import app.studiopaint.canvas.CanvasView
 import app.studiopaint.canvas.DrawingState
 import app.studiopaint.canvas.LayerBlend
 import app.studiopaint.input.PressureCurve
+import app.studiopaint.input.SymKind
 import app.studiopaint.project.ProjectStore
 import app.studiopaint.ui.theme.*
 import java.io.File
@@ -178,6 +179,9 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
     val prefs = remember { ctx.getSharedPreferences("prefs", android.content.Context.MODE_PRIVATE) }
     var curve by remember { mutableStateOf(PressureCurve.parse(prefs.getString("pressure_curve", null))) }
     var showCurve by remember { mutableStateOf(false) }
+    var symKind by remember { mutableStateOf(SymKind.OFF) }
+    var symSegs by remember { mutableIntStateOf(6) }
+    var rulerOn by remember { mutableStateOf(false) }
     var gateMode by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
     var gateClear by remember { mutableStateOf(false) }
@@ -206,6 +210,8 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
     view.eraserMode = eraser
     view.stabilization = if (kids) 0.2f else 0.5f
     view.pressureCurve = if (kids) PressureCurve.LINEAR else curve
+    view.symKind = if (kids) SymKind.OFF else symKind
+    view.symSegments = symSegs
 
     Column(Modifier.fillMaxSize().background(c.canvasSurround).systemBarsPadding()) {
         // top bar: navigation and actions, always visible (scrolls sideways on narrow windows)
@@ -250,6 +256,19 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
                 androidx.compose.material3.Slider(value = spacing, onValueChange = { spacing = it }, valueRange = 0f..2f)
                 OutlinedButton(onClick = { showCurve = true }, modifier = Modifier.heightIn(min = d.minTarget).fillMaxWidth()) {
                     Text(stringResource(R.string.pressure_curve), maxLines = 1)
+                }
+                Text(stringResource(R.string.guides), color = c.text, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                OutlinedButton(onClick = { symKind = SymKind.values()[(symKind.ordinal + 1) % SymKind.values().size] },
+                    modifier = Modifier.heightIn(min = d.minTarget).fillMaxWidth(), contentPadding = PaddingValues(2.dp)) {
+                    Text(stringResource(R.string.sym_fmt, symLabel(symKind)), maxLines = 1)
+                }
+                if (symKind == SymKind.RADIAL) {
+                    Text(stringResource(R.string.sym_segments_fmt, symSegs), color = c.text)
+                    androidx.compose.material3.Slider(value = symSegs.toFloat(), onValueChange = { symSegs = it.toInt() }, valueRange = 2f..16f, steps = 13)
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.material3.Checkbox(checked = rulerOn, onCheckedChange = { rulerOn = it; view.setRuler(it) })
+                    Text(stringResource(R.string.ruler), color = c.text)
                 }
             }
             Text(stringResource(R.string.colour), color = c.text, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
@@ -324,6 +343,15 @@ fun LayersPanel(st: DrawingState, minSize: androidx.compose.ui.unit.Dp, view: Ca
         Text(stringResource(R.string.alpha_lock), color = c.text)
     }
 }
+
+@Composable
+private fun symLabel(k: SymKind): String = stringResource(when (k) {
+    SymKind.OFF -> R.string.sym_off
+    SymKind.MIRROR_V -> R.string.sym_vertical
+    SymKind.MIRROR_H -> R.string.sym_horizontal
+    SymKind.QUAD -> R.string.sym_both
+    SymKind.RADIAL -> R.string.sym_radial
+})
 
 @Composable
 private fun blendLabel(b: LayerBlend): String = stringResource(when (b) {
