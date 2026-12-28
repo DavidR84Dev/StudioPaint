@@ -218,7 +218,7 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
                 TopButton(stringResource(R.string.undo), st?.canUndo == true, d.minTarget) { st?.undo(); view.invalidate(); version++ }
                 TopButton(stringResource(R.string.redo), st?.canRedo == true, d.minTarget) { st?.redo(); view.invalidate(); version++ }
             }
-            TopButton(stringResource(R.string.fit), true, d.minTarget) { view.resetView() }
+            TopButton(stringResource(R.string.fit), true, d.minTarget) { view.fitView() }
             TopButton(stringResource(R.string.clear), true, d.minTarget) { if (kids) gateClear = true else confirmClear = true }
         }
         Row(Modifier.weight(1f).fillMaxWidth()) {

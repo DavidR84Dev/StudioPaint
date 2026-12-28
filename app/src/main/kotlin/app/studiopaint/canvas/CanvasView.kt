@@ -76,6 +76,18 @@ class CanvasView(context: Context) : View(context) {
     /** Back to 100 percent, no rotation, document at the top-left corner. */
     fun resetView() { matrix.reset(); matrix.invert(inverse); invalidate() }
 
+    /** Scale and centre the whole document in the view, without rotation. */
+    fun fitView() {
+        val st = state ?: return
+        if (width <= 0 || height <= 0) return
+        val m = 16f
+        val sc = minOf((width - 2 * m) / st.width, (height - 2 * m) / st.height).coerceIn(0.02f, 8f)
+        matrix.reset()
+        matrix.postScale(sc, sc)
+        matrix.postTranslate((width - st.width * sc) / 2f, (height - st.height * sc) / 2f)
+        updateInverse(); invalidate()
+    }
+
     private fun updateInverse() { matrix.invert(inverse) }
 
     override fun onHoverEvent(e: MotionEvent): Boolean {
