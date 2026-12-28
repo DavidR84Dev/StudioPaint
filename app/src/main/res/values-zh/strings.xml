@@ -124,4 +124,11 @@
     <string name="sym_segments_fmt">分段：%1$d</string>
     <string name="ruler">直尺（用手指拖动两端）</string>
     <string name="brush_watercolor">水彩</string>
+    <string name="pen_calibration">校准笔</string>
+    <string name="calib_help">在方框内用笔：先用力按到最大，再尽量轻触，重复几次。手指会被忽略。</string>
+    <string name="calib_now_fmt">当前压力：%1$d%%</string>
+    <string name="calib_seen_fmt">已检测：最大 %1$d%%，最轻 %2$d%%</string>
+    <string name="calib_saved_fmt">已保存：最大 %1$d%%，最轻 %2$d%%</string>
+    <string name="calib_use">使用这些值</string>
+    <string name="calib_reset">重置</string>
 </resources>

@@ -124,4 +124,11 @@
     <string name="sym_segments_fmt">Segmente: %1$d</string>
     <string name="ruler">Lineal (Enden mit dem Finger ziehen)</string>
     <string name="brush_watercolor">Aquarell</string>
+    <string name="pen_calibration">Stift kalibrieren</string>
+    <string name="calib_help">Benutze den Stift im Feld: drücke so fest wie möglich, dann so leicht wie möglich, mehrmals. Finger werden ignoriert.</string>
+    <string name="calib_now_fmt">Druck jetzt: %1$d%%</string>
+    <string name="calib_seen_fmt">Gemessen: max. %1$d%%, leichtester %2$d%%</string>
+    <string name="calib_saved_fmt">Gespeichert: max. %1$d%%, leichtester %2$d%%</string>
+    <string name="calib_use">Diese Werte verwenden</string>
+    <string name="calib_reset">Zurücksetzen</string>
 </resources>

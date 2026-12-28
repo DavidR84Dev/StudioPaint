@@ -124,4 +124,11 @@
     <string name="sym_segments_fmt">Segmentos: %1$d</string>
     <string name="ruler">Regla (arrastra sus extremos con el dedo)</string>
     <string name="brush_watercolor">Acuarela</string>
+    <string name="pen_calibration">Calibrar lápiz</string>
+    <string name="calib_help">Usa el lápiz en el recuadro: presiona lo más fuerte que puedas y luego toca lo más suave posible, varias veces. Los dedos se ignoran.</string>
+    <string name="calib_now_fmt">Presión ahora: %1$d%%</string>
+    <string name="calib_seen_fmt">Visto: máx. %1$d%%, mínima %2$d%%</string>
+    <string name="calib_saved_fmt">Guardado: máx. %1$d%%, mínima %2$d%%</string>
+    <string name="calib_use">Usar estos valores</string>
+    <string name="calib_reset">Restablecer</string>
 </resources>

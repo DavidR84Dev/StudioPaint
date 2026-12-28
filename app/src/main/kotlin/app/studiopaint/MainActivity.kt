@@ -179,6 +179,9 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
     val prefs = remember { ctx.getSharedPreferences("prefs", android.content.Context.MODE_PRIVATE) }
     var curve by remember { mutableStateOf(PressureCurve.parse(prefs.getString("pressure_curve", null))) }
     var showCurve by remember { mutableStateOf(false) }
+    var showCalib by remember { mutableStateOf(false) }
+    var pMax by remember { mutableFloatStateOf(prefs.getFloat("pressure_max", 1f)) }
+    var pMin by remember { mutableFloatStateOf(prefs.getFloat("pressure_min", 0f)) }
     var symKind by remember { mutableStateOf(SymKind.OFF) }
     var symSegs by remember { mutableIntStateOf(6) }
     var rulerOn by remember { mutableStateOf(false) }
@@ -210,6 +213,8 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
     view.eraserMode = eraser
     view.stabilization = if (kids) 0.2f else 0.5f
     view.pressureCurve = if (kids) PressureCurve.LINEAR else curve
+    view.pressureMax = if (kids) 1f else pMax
+    view.pressureMin = if (kids) 0f else pMin
     view.symKind = if (kids) SymKind.OFF else symKind
     view.symSegments = symSegs
 
@@ -257,6 +262,9 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
                 OutlinedButton(onClick = { showCurve = true }, modifier = Modifier.heightIn(min = d.minTarget).fillMaxWidth()) {
                     Text(stringResource(R.string.pressure_curve), maxLines = 1)
                 }
+                OutlinedButton(onClick = { showCalib = true }, modifier = Modifier.heightIn(min = d.minTarget).fillMaxWidth()) {
+                    Text(stringResource(R.string.pen_calibration), maxLines = 1)
+                }
                 Text(stringResource(R.string.guides), color = c.text, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
                 OutlinedButton(onClick = { symKind = SymKind.values()[(symKind.ordinal + 1) % SymKind.values().size] },
                     modifier = Modifier.heightIn(min = d.minTarget).fillMaxWidth(), contentPadding = PaddingValues(2.dp)) {
@@ -295,6 +303,7 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
         }
     }
 
+    if (showCalib) PenCalibrationDialog(pMin, pMax, { lo, hi -> pMin = lo; pMax = hi; prefs.edit().putFloat("pressure_min", lo).putFloat("pressure_max", hi).apply() }) { showCalib = false }
     if (showCurve) PressureCurveDialog(curve, { curve = it; prefs.edit().putString("pressure_curve", it.toString()).apply() }) { showCurve = false }
     if (showExport) ExportDialog({ jpg -> view.state?.let { saveToPictures(ctx, it.flatten(), jpg) } }) { showExport = false }
     if (gateMode) AdultGate(onPass = { gateMode = false; onSwitchMode() }, onDismiss = { gateMode = false })

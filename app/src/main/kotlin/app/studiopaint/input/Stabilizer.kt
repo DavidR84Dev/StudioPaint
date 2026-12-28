@@ -47,6 +47,9 @@ class Stabilizer(strength: Float) {
 
 object Pressure {
     /** Pressure can be above 1.0 on some devices: divide by the calibrated maximum and clamp. */
-    fun normalize(raw: Float, calibratedMax: Float = 1f): Float =
-        (raw / calibratedMax.coerceAtLeast(0.01f)).coerceIn(0f, 1f)
+    fun normalize(raw: Float, calibratedMax: Float = 1f, calibratedMin: Float = 0f): Float {
+        val lo = calibratedMin.coerceIn(0f, 0.9f)
+        val hi = calibratedMax.coerceAtLeast(lo + 0.05f)
+        return ((raw - lo) / (hi - lo)).coerceIn(0f, 1f)
+    }
 }

@@ -124,4 +124,11 @@
     <string name="sym_segments_fmt">खंड: %1$d</string>
     <string name="ruler">रूलर (सिरों को उँगली से खींचें)</string>
     <string name="brush_watercolor">जलरंग</string>
+    <string name="pen_calibration">पेन कैलिब्रेट करें</string>
+    <string name="calib_help">बॉक्स में पेन से: जितना ज़ोर से हो सके दबाएँ, फिर जितना हल्का हो सके छुएँ, कई बार। उँगलियाँ अनदेखी की जाती हैं।</string>
+    <string name="calib_now_fmt">अभी दबाव: %1$d%%</string>
+    <string name="calib_seen_fmt">देखा गया: अधिकतम %1$d%%, सबसे हल्का %2$d%%</string>
+    <string name="calib_saved_fmt">सहेजा: अधिकतम %1$d%%, सबसे हल्का %2$d%%</string>
+    <string name="calib_use">ये मान उपयोग करें</string>
+    <string name="calib_reset">रीसेट</string>
 </resources>

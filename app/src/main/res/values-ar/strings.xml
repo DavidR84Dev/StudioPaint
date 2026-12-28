@@ -124,4 +124,11 @@
     <string name="sym_segments_fmt">الأجزاء: %1$d</string>
     <string name="ruler">مسطرة (اسحب طرفيها بإصبعك)</string>
     <string name="brush_watercolor">ألوان مائية</string>
+    <string name="pen_calibration">معايرة القلم</string>
+    <string name="calib_help">استخدم القلم داخل المربع: اضغط بأقصى قوة ثم المس بأخف ما يمكن عدة مرات. تُتجاهل الأصابع.</string>
+    <string name="calib_now_fmt">الضغط الآن: %1$d%%</string>
+    <string name="calib_seen_fmt">المقاس: الأقصى %1$d%%، الأخف %2$d%%</string>
+    <string name="calib_saved_fmt">المحفوظ: الأقصى %1$d%%، الأخف %2$d%%</string>
+    <string name="calib_use">استخدم هذه القيم</string>
+    <string name="calib_reset">إعادة ضبط</string>
 </resources>

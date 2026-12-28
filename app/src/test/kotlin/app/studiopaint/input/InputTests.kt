@@ -76,6 +76,17 @@ class StabilizerTest {
     }
 }
 
+class PressureCalibrationTest {
+    @Test fun minAndMaxStretchTheRange() {
+        assertEquals(0f, Pressure.normalize(0.1f, 0.8f, 0.1f), 0.001f)
+        assertEquals(1f, Pressure.normalize(0.8f, 0.8f, 0.1f), 0.001f)
+        assertEquals(0.5f, Pressure.normalize(0.45f, 0.8f, 0.1f), 0.001f)
+    }
+    @Test fun absurdCalibrationNeverDividesByZero() {
+        val v = Pressure.normalize(0.5f, 0.1f, 0.95f); assertTrue(v in 0f..1f)
+    }
+}
+
 class PressureTest {
     @Test fun clampsAboveOne() = assertEquals(1f, Pressure.normalize(1.4f), 0.001f)
     @Test fun usesCalibratedMax() = assertEquals(0.5f, Pressure.normalize(0.4f, 0.8f), 0.001f)

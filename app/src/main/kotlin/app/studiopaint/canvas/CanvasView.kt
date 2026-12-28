@@ -26,6 +26,7 @@ class CanvasView(context: Context) : View(context) {
     var eraserMode: Boolean = false
     var stabilization: Float = 0.5f
     var pressureMax: Float = 1f
+    var pressureMin: Float = 0f
     var symKind: SymKind = SymKind.OFF
     var symSegments: Int = 6
     /** The ruler line, or null when the ruler is off. Strokes are projected onto it. */
@@ -246,9 +247,9 @@ class CanvasView(context: Context) : View(context) {
         val y = if (h < 0) e.getY(i) else e.getHistoricalY(i, h)
         tmp[0] = x; tmp[1] = y
         inverse.mapPoints(tmp)
-        return if (h < 0) StrokePoint(tmp[0], tmp[1], pressureCurve.apply(Pressure.normalize(e.getPressure(i), pressureMax)),
+        return if (h < 0) StrokePoint(tmp[0], tmp[1], pressureCurve.apply(Pressure.normalize(e.getPressure(i), pressureMax, pressureMin)),
             e.getAxisValue(MotionEvent.AXIS_TILT, i), e.eventTime)
-        else StrokePoint(tmp[0], tmp[1], pressureCurve.apply(Pressure.normalize(e.getHistoricalPressure(i, h), pressureMax)),
+        else StrokePoint(tmp[0], tmp[1], pressureCurve.apply(Pressure.normalize(e.getHistoricalPressure(i, h), pressureMax, pressureMin)),
             e.getHistoricalAxisValue(MotionEvent.AXIS_TILT, i, h), e.getHistoricalEventTime(h))
     }
 

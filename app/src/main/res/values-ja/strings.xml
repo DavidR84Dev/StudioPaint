@@ -124,4 +124,11 @@
     <string name="sym_segments_fmt">分割数：%1$d</string>
     <string name="ruler">定規（指で両端をドラッグ）</string>
     <string name="brush_watercolor">水彩</string>
+    <string name="pen_calibration">ペンの調整</string>
+    <string name="calib_help">枠の中でペンを使い、できるだけ強く押し、次にできるだけ軽く触れる動作を数回繰り返してください。指は無視されます。</string>
+    <string name="calib_now_fmt">現在の筆圧：%1$d%%</string>
+    <string name="calib_seen_fmt">検出：最大 %1$d%%、最小 %2$d%%</string>
+    <string name="calib_saved_fmt">保存済み：最大 %1$d%%、最小 %2$d%%</string>
+    <string name="calib_use">この値を使う</string>
+    <string name="calib_reset">リセット</string>
 </resources>

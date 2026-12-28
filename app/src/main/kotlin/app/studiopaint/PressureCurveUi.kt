@@ -101,3 +101,53 @@ fun PressureCurveDialog(initial: PressureCurve, onChange: (PressureCurve) -> Uni
         confirmButton = { OutlinedButton(onClick = onClose) { Text(stringResource(R.string.close)) } },
     )
 }
+
+/** Measures the pen's real pressure range: press as hard as you can, then as lightly as you can, and keep the result. */
+@Composable
+fun PenCalibrationDialog(minNow: Float, maxNow: Float, onSave: (min: Float, max: Float) -> Unit, onClose: () -> Unit) {
+    val c = LocalSpColors.current
+    val d = LocalSpDims.current
+    var seenMax by remember { mutableFloatStateOf(0f) }
+    var seenMin by remember { mutableFloatStateOf(Float.MAX_VALUE) }
+    var current by remember { mutableFloatStateOf(0f) }
+    var samples by remember { mutableIntStateOf(0) }
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(stringResource(R.string.pen_calibration)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.calib_help), color = c.textMuted)
+                Box(
+                    Modifier.fillMaxWidth().height(160.dp).background(c.surfaceRaised)
+                        .pointerInput(Unit) {
+                            awaitEachGesture {
+                                val down = awaitFirstDown()
+                                if (down.type != androidx.compose.ui.input.pointer.PointerType.Stylus) return@awaitEachGesture
+                                fun take(p: Float) {
+                                    current = p; samples++
+                                    if (p > seenMax) seenMax = p
+                                    if (p > 0f && p < seenMin) seenMin = p
+                                }
+                                take(down.pressure)
+                                drag(down.id) { ch -> take(ch.pressure); ch.consume() }
+                                current = 0f
+                            }
+                        },
+                    contentAlignment = androidx.compose.ui.Alignment.Center,
+                ) { Text(stringResource(R.string.calib_now_fmt, (current * 100).toInt()), color = c.text) }
+                Text(stringResource(R.string.calib_seen_fmt, (seenMax * 100).toInt(),
+                    if (seenMin == Float.MAX_VALUE) 0 else (seenMin * 100).toInt()), color = c.textMuted)
+                Text(stringResource(R.string.calib_saved_fmt, (maxNow * 100).toInt(), (minNow * 100).toInt()), color = c.textMuted)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    OutlinedButton(
+                        onClick = { if (samples > 0) { onSave(if (seenMin == Float.MAX_VALUE) 0f else seenMin.coerceAtMost(0.3f), seenMax.coerceAtLeast(0.3f)); onClose() } },
+                        enabled = samples > 0, modifier = Modifier.weight(1f).heightIn(min = d.minTarget), contentPadding = PaddingValues(2.dp),
+                    ) { Text(stringResource(R.string.calib_use), maxLines = 1) }
+                    OutlinedButton(onClick = { onSave(0f, 1f); onClose() }, modifier = Modifier.weight(1f).heightIn(min = d.minTarget),
+                        contentPadding = PaddingValues(2.dp)) { Text(stringResource(R.string.calib_reset), maxLines = 1) }
+                }
+            }
+        },
+        confirmButton = { OutlinedButton(onClick = onClose) { Text(stringResource(R.string.close)) } },
+    )
+}

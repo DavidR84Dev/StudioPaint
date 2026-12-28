@@ -126,4 +126,11 @@
     <string name="sym_segments_fmt">Segments: %1$d</string>
     <string name="ruler">Ruler (drag its ends with a finger)</string>
     <string name="brush_watercolor">Watercolor</string>
+    <string name="pen_calibration">Calibrate pen</string>
+    <string name="calib_help">Use the pen on the pad: press as hard as you can, then touch as lightly as you can, a few times. Fingers are ignored.</string>
+    <string name="calib_now_fmt">Pressure now: %1$d%%</string>
+    <string name="calib_seen_fmt">Seen: max %1$d%%, lightest %2$d%%</string>
+    <string name="calib_saved_fmt">Saved: max %1$d%%, lightest %2$d%%</string>
+    <string name="calib_use">Use these values</string>
+    <string name="calib_reset">Reset</string>
 </resources>

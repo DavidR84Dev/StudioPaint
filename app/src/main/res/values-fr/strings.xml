@@ -124,4 +124,11 @@
     <string name="sym_segments_fmt">Segments : %1$d</string>
     <string name="ruler">Règle (déplacez ses extrémités au doigt)</string>
     <string name="brush_watercolor">Aquarelle</string>
+    <string name="pen_calibration">Calibrer le stylet</string>
+    <string name="calib_help">Utilisez le stylet dans le cadre : appuyez le plus fort possible, puis effleurez le plus légèrement possible, plusieurs fois. Les doigts sont ignorés.</string>
+    <string name="calib_now_fmt">Pression actuelle : %1$d %%</string>
+    <string name="calib_seen_fmt">Mesuré : max %1$d %%, minimum %2$d %%</string>
+    <string name="calib_saved_fmt">Enregistré : max %1$d %%, minimum %2$d %%</string>
+    <string name="calib_use">Utiliser ces valeurs</string>
+    <string name="calib_reset">Réinitialiser</string>
 </resources>
