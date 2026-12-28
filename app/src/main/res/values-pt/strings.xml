@@ -99,4 +99,13 @@
     <string name="export_where">Salvo na pasta Pictures/StudioPaint. Abra pela Galeria ou Fotos.</string>
     <string name="export_failed">Não foi possível salvar a imagem.</string>
     <string name="share_diag">Compartilhar diagnóstico</string>
+    <string name="blend_fmt">Mesclagem: %1$s</string>
+    <string name="blend_normal">Normal</string>
+    <string name="blend_multiply">Multiplicar</string>
+    <string name="blend_screen">Tela</string>
+    <string name="blend_overlay">Sobrepor</string>
+    <string name="blend_darken">Escurecer</string>
+    <string name="blend_lighten">Clarear</string>
+    <string name="blend_add">Adicionar</string>
+    <string name="alpha_lock">Bloquear alfa</string>
 </resources>

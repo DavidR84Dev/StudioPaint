@@ -99,4 +99,13 @@
     <string name="export_where">Se guarda en la carpeta Pictures/StudioPaint. Ábrela desde la Galería o Fotos.</string>
     <string name="export_failed">No se pudo guardar la imagen.</string>
     <string name="share_diag">Compartir diagnóstico</string>
+    <string name="blend_fmt">Fusión: %1$s</string>
+    <string name="blend_normal">Normal</string>
+    <string name="blend_multiply">Multiplicar</string>
+    <string name="blend_screen">Trama</string>
+    <string name="blend_overlay">Superponer</string>
+    <string name="blend_darken">Oscurecer</string>
+    <string name="blend_lighten">Aclarar</string>
+    <string name="blend_add">Sumar</string>
+    <string name="alpha_lock">Bloquear alfa</string>
 </resources>

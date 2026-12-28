@@ -99,4 +99,13 @@
     <string name="export_where">Сохраняется в папку Pictures/StudioPaint. Откройте её в Галерее или Фото.</string>
     <string name="export_failed">Не удалось сохранить изображение.</string>
     <string name="share_diag">Поделиться диагностикой</string>
+    <string name="blend_fmt">Смешивание: %1$s</string>
+    <string name="blend_normal">Обычный</string>
+    <string name="blend_multiply">Умножение</string>
+    <string name="blend_screen">Экран</string>
+    <string name="blend_overlay">Перекрытие</string>
+    <string name="blend_darken">Затемнение</string>
+    <string name="blend_lighten">Осветление</string>
+    <string name="blend_add">Сложение</string>
+    <string name="alpha_lock">Блокировка альфа</string>
 </resources>

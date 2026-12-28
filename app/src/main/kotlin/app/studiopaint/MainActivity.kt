@@ -39,6 +39,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import app.studiopaint.canvas.BrushKind
 import app.studiopaint.canvas.CanvasView
 import app.studiopaint.canvas.DrawingState
+import app.studiopaint.canvas.LayerBlend
 import app.studiopaint.project.ProjectStore
 import app.studiopaint.ui.theme.*
 import java.io.File
@@ -306,7 +307,25 @@ fun LayersPanel(st: DrawingState, minSize: androidx.compose.ui.unit.Dp, view: Ca
     var op by remember(st.activeIndex, st.layers.size) { mutableFloatStateOf(st.active.opacity) }
     Text(stringResource(R.string.layer_opacity_fmt, (op * 100).toInt()), color = c.text)
     androidx.compose.material3.Slider(value = op, onValueChange = { op = it; st.active.opacity = it; view.invalidate() }, valueRange = 0f..1f)
+    val act = st.active
+    OutlinedButton({ act.blend = act.blend.next(); view.invalidate(); changed() }, Modifier.fillMaxWidth().heightIn(min = minSize),
+        contentPadding = PaddingValues(2.dp)) { Text(stringResource(R.string.blend_fmt, blendLabel(act.blend)), maxLines = 1) }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        androidx.compose.material3.Checkbox(checked = act.alphaLock, onCheckedChange = { act.alphaLock = it; changed() })
+        Text(stringResource(R.string.alpha_lock), color = c.text)
+    }
 }
+
+@Composable
+private fun blendLabel(b: LayerBlend): String = stringResource(when (b) {
+    LayerBlend.NORMAL -> R.string.blend_normal
+    LayerBlend.MULTIPLY -> R.string.blend_multiply
+    LayerBlend.SCREEN -> R.string.blend_screen
+    LayerBlend.OVERLAY -> R.string.blend_overlay
+    LayerBlend.DARKEN -> R.string.blend_darken
+    LayerBlend.LIGHTEN -> R.string.blend_lighten
+    LayerBlend.ADD -> R.string.blend_add
+})
 
 @Composable
 fun ColorPickerDialog(initial: Int, onPick: (Int) -> Unit, onClose: () -> Unit) {

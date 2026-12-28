@@ -99,4 +99,13 @@
     <string name="export_where">保存到 Pictures/StudioPaint 文件夹，可在相册中查看。</string>
     <string name="export_failed">无法保存图片。</string>
     <string name="share_diag">分享诊断信息</string>
+    <string name="blend_fmt">混合：%1$s</string>
+    <string name="blend_normal">正常</string>
+    <string name="blend_multiply">正片叠底</string>
+    <string name="blend_screen">滤色</string>
+    <string name="blend_overlay">叠加</string>
+    <string name="blend_darken">变暗</string>
+    <string name="blend_lighten">变亮</string>
+    <string name="blend_add">相加</string>
+    <string name="alpha_lock">锁定透明度</string>
 </resources>

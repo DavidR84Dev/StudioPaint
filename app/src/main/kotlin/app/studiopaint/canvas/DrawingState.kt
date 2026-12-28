@@ -11,12 +11,21 @@ import android.graphics.PorterDuffXfermode
 import android.graphics.Rect
 import app.studiopaint.input.StrokePoint
 
+/** How a layer mixes with what is under it. Normal = null. */
+enum class LayerBlend(val mode: PorterDuff.Mode?) {
+    NORMAL(null), MULTIPLY(PorterDuff.Mode.MULTIPLY), SCREEN(PorterDuff.Mode.SCREEN), OVERLAY(PorterDuff.Mode.OVERLAY),
+    DARKEN(PorterDuff.Mode.DARKEN), LIGHTEN(PorterDuff.Mode.LIGHTEN), ADD(PorterDuff.Mode.ADD);
+    val xfer: PorterDuffXfermode? by lazy { mode?.let { PorterDuffXfermode(it) } }
+    fun next(): LayerBlend = values()[(ordinal + 1) % values().size]
+    companion object { fun of(name: String?): LayerBlend = values().firstOrNull { it.name == name } ?: NORMAL }
+}
+
 enum class BrushKind(val label: String) { PENCIL("Pencil"), INK("Ink"), MARKER("Marker"), AIRBRUSH("Airbrush") }
 
 /** The stroke being drawn right now. Only the parameters and the last point are kept: undo uses tile diffs, not replay. */
 class Stroke(
     val layerId: Int, val color: Int, val baseSize: Float, val erase: Boolean,
-    val brush: BrushKind, val alpha: Float, var last: StrokePoint,
+    val brush: BrushKind, val alpha: Float, var last: StrokePoint, val lock: Boolean = false,
     /** Distance between dabs as a fraction of the brush width; 0 = a continuous line. */
     val spacing: Float = 0f,
 ) { var carry = 0f }
@@ -39,6 +48,9 @@ class Tile(val bitmap: Bitmap) {
 class Layer(val id: Int, var name: String) {
     var visible = true
     var opacity = 1f
+    var blend = LayerBlend.NORMAL
+    /** When on, painting only changes pixels that already have colour (their transparency is kept). */
+    var alphaLock = false
     val tiles = HashMap<Long, Tile>()
     val changed = HashSet<Long>()
     private val srcPaint = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC) }
@@ -107,6 +119,7 @@ class DrawingState(width: Int, height: Int) {
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeJoin = Paint.Join.ROUND; style = Paint.Style.STROKE }
     private val clear = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
+    private val srcAtop = PorterDuffXfermode(PorterDuff.Mode.SRC_ATOP)
     // no anti-aliasing: tiles are drawn edge to edge and AA on their borders would show hairline seams when zoomed or rotated
     private val layerPaint = Paint(Paint.FILTER_BITMAP_FLAG)
 
@@ -155,7 +168,7 @@ class DrawingState(width: Int, height: Int) {
 
     // ---- drawing ----
     fun begin(color: Int, size: Float, erase: Boolean, brush: BrushKind, alpha: Float, p: StrokePoint, spacing: Float = 0f) {
-        current = Stroke(active.id, color, size, erase, brush, alpha, p, spacing)
+        current = Stroke(active.id, color, size, erase, brush, alpha, p, lock = active.alphaLock && !erase, spacing = spacing)
         pending = Edit(active.id)
         redoStack.forEach { historyBytes -= it.bytes }; redoStack.clear()
     }
@@ -239,6 +252,7 @@ class DrawingState(width: Int, height: Int) {
         val n = TileGrid.SIZE.toFloat()
         for (l in layers) if (l.visible) {
             layerPaint.alpha = (l.opacity.coerceIn(0f, 1f) * 255f).toInt()
+            layerPaint.xfermode = l.blend.xfer
             for ((k, t) in l.tiles) {
                 val x = (TileGrid.tx(k) * TileGrid.SIZE).toFloat(); val y = (TileGrid.ty(k) * TileGrid.SIZE).toFloat()
                 if (!c.quickReject(x, y, x + n, y + n)) c.drawBitmap(t.bitmap, x, y, layerPaint)
@@ -275,7 +289,7 @@ class DrawingState(width: Int, height: Int) {
                 paint.maskFilter = blur
             }
         }
-        paint.xfermode = if (s.erase) clear else null
+        paint.xfermode = if (s.erase) clear else if (s.lock) srcAtop else null
         paint.color = s.color
         paint.alpha = (alpha.coerceIn(0f, 1f) * 255f).toInt()
         paint.strokeWidth = maxOf(1f, w)
@@ -288,7 +302,7 @@ class DrawingState(width: Int, height: Int) {
     private fun drawSegment(s: Stroke, a: StrokePoint, b: StrokePoint) {
         val layer = layers.firstOrNull { it.id == s.layerId } ?: return
         val w = configure(s, (a.pressure + b.pressure) / 2f)
-        val keys = touch(layer, a, b, w * 1.5f + (if (paint.maskFilter != null) w * 1.5f else 0f) + 2f, !s.erase)
+        val keys = touch(layer, a, b, w * 1.5f + (if (paint.maskFilter != null) w * 1.5f else 0f) + 2f, !s.erase && !s.lock)
         if (keys.isEmpty()) { if (s.spacing > 0f) advanceDabs(s, a, b); return }
 
         if (s.spacing <= 0f) {

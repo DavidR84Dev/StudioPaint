@@ -101,4 +101,13 @@
     <string name="export_where">Saved to the Pictures/StudioPaint folder. Open it from your Gallery or Photos app.</string>
     <string name="export_failed">Could not save the image.</string>
     <string name="share_diag">Share diagnostics</string>
+    <string name="blend_fmt">Blend: %1$s</string>
+    <string name="blend_normal">Normal</string>
+    <string name="blend_multiply">Multiply</string>
+    <string name="blend_screen">Screen</string>
+    <string name="blend_overlay">Overlay</string>
+    <string name="blend_darken">Darken</string>
+    <string name="blend_lighten">Lighten</string>
+    <string name="blend_add">Add</string>
+    <string name="alpha_lock">Alpha lock</string>
 </resources>

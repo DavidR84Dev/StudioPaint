@@ -99,4 +99,13 @@
     <string name="export_where">يُحفظ في المجلد Pictures/StudioPaint. افتحه من المعرض أو الصور.</string>
     <string name="export_failed">تعذّر حفظ الصورة.</string>
     <string name="share_diag">مشاركة التشخيص</string>
+    <string name="blend_fmt">الدمج: %1$s</string>
+    <string name="blend_normal">عادي</string>
+    <string name="blend_multiply">ضرب</string>
+    <string name="blend_screen">شاشة</string>
+    <string name="blend_overlay">تراكب</string>
+    <string name="blend_darken">تعتيم</string>
+    <string name="blend_lighten">تفتيح</string>
+    <string name="blend_add">إضافة</string>
+    <string name="alpha_lock">قفل الشفافية</string>
 </resources>

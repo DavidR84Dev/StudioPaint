@@ -99,4 +99,13 @@
     <string name="export_where">Wird im Ordner Pictures/StudioPaint gespeichert. Öffne ihn in Galerie oder Fotos.</string>
     <string name="export_failed">Das Bild konnte nicht gespeichert werden.</string>
     <string name="share_diag">Diagnose teilen</string>
+    <string name="blend_fmt">Mischung: %1$s</string>
+    <string name="blend_normal">Normal</string>
+    <string name="blend_multiply">Multiplizieren</string>
+    <string name="blend_screen">Negativ multiplizieren</string>
+    <string name="blend_overlay">Überlagern</string>
+    <string name="blend_darken">Abdunkeln</string>
+    <string name="blend_lighten">Aufhellen</string>
+    <string name="blend_add">Addieren</string>
+    <string name="alpha_lock">Alpha sperren</string>
 </resources>

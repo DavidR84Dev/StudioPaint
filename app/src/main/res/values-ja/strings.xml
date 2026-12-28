@@ -99,4 +99,13 @@
     <string name="export_where">Pictures/StudioPaint フォルダに保存されます。ギャラリーやフォトで開けます。</string>
     <string name="export_failed">画像を保存できませんでした。</string>
     <string name="share_diag">診断情報を共有</string>
+    <string name="blend_fmt">合成：%1$s</string>
+    <string name="blend_normal">通常</string>
+    <string name="blend_multiply">乗算</string>
+    <string name="blend_screen">スクリーン</string>
+    <string name="blend_overlay">オーバーレイ</string>
+    <string name="blend_darken">暗く</string>
+    <string name="blend_lighten">明るく</string>
+    <string name="blend_add">加算</string>
+    <string name="alpha_lock">透明度をロック</string>
 </resources>
