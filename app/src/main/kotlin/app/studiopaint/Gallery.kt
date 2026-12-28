@@ -4,6 +4,7 @@ package app.studiopaint
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -33,8 +34,9 @@ import java.util.Date
 import java.util.Locale
 
 /** A project being edited. state == null means a brand new, empty drawing. */
-class OpenProject(val id: String, val name: String, val mode: String, val createdAt: Long, val state: DrawingState?, val size: Int = 0)
+class OpenProject(val id: String, val name: String, val mode: String, val createdAt: Long, val state: DrawingState?, val size: Int = 0, val template: String? = null)
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun GalleryScreen(
     mode: Mode, store: ProjectStore, account: AccountController,
@@ -51,10 +53,11 @@ fun GalleryScreen(
     var toRename by remember { mutableStateOf<ProjectStore.Info?>(null) }
     var newName by remember { mutableStateOf("") }
     var pickSize by remember { mutableStateOf(false) }
-    fun newDrawing(size: Int) {
+    var pickTemplate by remember { mutableStateOf(false) }
+    fun newDrawing(size: Int, template: String? = null) {
         val id = store.newId()
         val stamp = SimpleDateFormat("d MMM HH:mm", Locale.getDefault()).format(Date())
-        onOpen(OpenProject(id, ctx.getString(R.string.drawing_default_name, stamp), mode.name, System.currentTimeMillis(), null, size))
+        onOpen(OpenProject(id, ctx.getString(R.string.drawing_default_name, stamp), mode.name, System.currentTimeMillis(), null, size, template))
     }
     val fmt = remember { SimpleDateFormat("d MMM yyyy, HH:mm", Locale.getDefault()) }
     val kids = mode == Mode.KIDS
@@ -72,7 +75,7 @@ fun GalleryScreen(
             OutlinedButton(onClick = { guard { onSwitchMode() } }, modifier = Modifier.heightIn(min = d.minTarget)) {
                 Text(stringResource(if (mode == Mode.KIDS) R.string.gallery_mode_creative else R.string.gallery_mode_studio))
             }
-            Button(onClick = { if (kids) newDrawing(0) else pickSize = true
+            Button(onClick = { if (kids) pickTemplate = true else pickSize = true
             }, modifier = Modifier.heightIn(min = d.minTarget)) { Text(stringResource(R.string.new_drawing)) }
         }
         Spacer(Modifier.height(16.dp))
@@ -149,6 +152,30 @@ fun GalleryScreen(
         title = { Text(stringResource(R.string.open_error_title)) },
         text = { Text(stringResource(R.string.open_error_body)) },
         confirmButton = { Button(onClick = { loadError = false }) { Text(stringResource(R.string.ok)) } },
+    )
+    if (pickTemplate) AlertDialog(
+        onDismissRequest = { pickTemplate = false },
+        title = { Text(stringResource(R.string.tpl_title)) },
+        text = {
+            Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { pickTemplate = false; newDrawing(0) }, modifier = Modifier.fillMaxWidth().heightIn(min = d.minTarget)) {
+                    Text(stringResource(R.string.tpl_blank))
+                }
+                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    app.studiopaint.canvas.Templates.pages.forEach { pg ->
+                        val thumb = remember(pg.id) { app.studiopaint.canvas.Templates.thumbnail(pg.id, 160) }
+                        Column(
+                            Modifier.clip(RoundedCornerShape(12.dp)).background(c.surface).clickable { pickTemplate = false; newDrawing(0, pg.id) }.padding(8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Image(thumb.asImageBitmap(), stringResource(pg.nameRes), Modifier.size(110.dp))
+                            Text(stringResource(pg.nameRes), color = c.text)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { OutlinedButton(onClick = { pickTemplate = false }) { Text(stringResource(R.string.cancel)) } },
     )
     if (pickSize) AlertDialog(
         onDismissRequest = { pickSize = false },

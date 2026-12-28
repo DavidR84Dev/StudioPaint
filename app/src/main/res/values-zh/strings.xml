@@ -136,4 +136,13 @@
     <string name="persp_one">一点</string>
     <string name="persp_two">两点</string>
     <string name="persp_three">三点</string>
+    <string name="tpl_title">选择一页</string>
+    <string name="tpl_blank">空白页</string>
+    <string name="tpl_sun">太阳</string>
+    <string name="tpl_house">房子</string>
+    <string name="tpl_flower">花</string>
+    <string name="tpl_fish">鱼</string>
+    <string name="tpl_tree">树</string>
+    <string name="tpl_rocket">火箭</string>
+    <string name="brush_fill">填充</string>
 </resources>

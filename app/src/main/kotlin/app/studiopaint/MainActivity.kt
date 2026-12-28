@@ -174,6 +174,7 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
     var opacity by remember { mutableFloatStateOf(1f) }
     var brush by remember { mutableStateOf(BrushKind.INK) }
     var eraser by remember { mutableStateOf(false) }
+    var fill by remember { mutableStateOf(false) }
     var showPicker by remember { mutableStateOf(false) }
     var showExport by remember { mutableStateOf(false) }
     val prefs = remember { ctx.getSharedPreferences("prefs", android.content.Context.MODE_PRIVATE) }
@@ -190,7 +191,7 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
     var confirmClear by remember { mutableStateOf(false) }
     var gateClear by remember { mutableStateOf(false) }
     var spacing by remember { mutableFloatStateOf(0f) }
-    val view = remember { CanvasView(ctx).also { v -> (project.state ?: if (project.size > 0) DrawingState(project.size, project.size) else null)?.let { v.setDocument(it) } } }
+    val view = remember { CanvasView(ctx).also { v -> v.pendingTemplate = project.template; (project.state ?: if (project.size > 0) DrawingState(project.size, project.size) else null)?.let { v.setDocument(it) } } }
     view.onChanged = { version++ }
     fun worthSaving(): Boolean { val st = view.state ?: return false; return project.state != null || st.canUndo || st.layers.size > 1 }
     fun snap(dirty: Boolean) = view.state?.takeIf { worthSaving() }
@@ -212,6 +213,7 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
     view.brushSpacing = spacing
     view.brushKind = brush
     view.eraserMode = eraser
+    view.fillMode = fill
     view.stabilization = if (kids) 0.2f else 0.5f
     view.pressureCurve = if (kids) PressureCurve.LINEAR else curve
     view.pressureMax = if (kids) 1f else pMax
@@ -251,8 +253,9 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
         ) {
             Text(stringResource(R.string.brush), color = c.text, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
             val kinds = if (kids) listOf(BrushKind.PENCIL, BrushKind.MARKER, BrushKind.AIRBRUSH) else BrushKind.values().toList()
-            kinds.forEach { k -> ChoiceButton(brushLabel(k), !eraser && brush == k, d.minTarget) { brush = k; eraser = false } }
-            ChoiceButton(stringResource(R.string.eraser), eraser, d.minTarget) { eraser = true }
+            kinds.forEach { k -> ChoiceButton(brushLabel(k), !eraser && !fill && brush == k, d.minTarget) { brush = k; eraser = false; fill = false } }
+            ChoiceButton(stringResource(R.string.eraser), eraser && !fill, d.minTarget) { eraser = true; fill = false }
+            if (view.state?.hasLineArt == true) ChoiceButton(stringResource(R.string.brush_fill), fill, d.minTarget) { fill = true; eraser = false }
             Text(stringResource(R.string.size_fmt, size.toInt()), color = c.text)
             androidx.compose.material3.Slider(value = size, onValueChange = { size = it }, valueRange = 2f..80f)
             if (!kids) {

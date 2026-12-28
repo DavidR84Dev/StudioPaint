@@ -136,4 +136,13 @@
     <string name="persp_one">1 точка</string>
     <string name="persp_two">2 точки</string>
     <string name="persp_three">3 точки</string>
+    <string name="tpl_title">Выбери страницу</string>
+    <string name="tpl_blank">Чистая страница</string>
+    <string name="tpl_sun">Солнце</string>
+    <string name="tpl_house">Дом</string>
+    <string name="tpl_flower">Цветок</string>
+    <string name="tpl_fish">Рыбка</string>
+    <string name="tpl_tree">Дерево</string>
+    <string name="tpl_rocket">Ракета</string>
+    <string name="brush_fill">Заливка</string>
 </resources>

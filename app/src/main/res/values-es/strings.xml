@@ -136,4 +136,13 @@
     <string name="persp_one">1 punto</string>
     <string name="persp_two">2 puntos</string>
     <string name="persp_three">3 puntos</string>
+    <string name="tpl_title">Elige una página</string>
+    <string name="tpl_blank">Página en blanco</string>
+    <string name="tpl_sun">Sol</string>
+    <string name="tpl_house">Casa</string>
+    <string name="tpl_flower">Flor</string>
+    <string name="tpl_fish">Pez</string>
+    <string name="tpl_tree">Árbol</string>
+    <string name="tpl_rocket">Cohete</string>
+    <string name="brush_fill">Rellenar</string>
 </resources>

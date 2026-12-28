@@ -26,6 +26,11 @@ class CanvasView(context: Context) : View(context) {
     var eraserMode: Boolean = false
     var stabilization: Float = 0.5f
     var pressureMax: Float = 1f
+    /** Colouring page to create when the first layout gives the document its size. */
+    var pendingTemplate: String? = null
+    /** Paint-bucket mode: a tap fills the region under it instead of drawing. */
+    var fillMode = false
+    private var fillId = -1
     var pressureMin: Float = 0f
     var symKind: SymKind = SymKind.OFF
     var symSegments: Int = 6
@@ -203,7 +208,10 @@ class CanvasView(context: Context) : View(context) {
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         if (w <= 0 || h <= 0) return
         val s = state
-        if (s == null) { state = DrawingState(w, h); onChanged?.invoke() } else s.ensureSize(w, h)
+        if (s == null) {
+            state = pendingTemplate?.let { Templates.createState(it, w, h) } ?: DrawingState(w, h)
+            onChanged?.invoke()
+        } else s.ensureSize(w, h)
     }
 
     override fun onDraw(c: Canvas) {
@@ -276,6 +284,16 @@ class CanvasView(context: Context) : View(context) {
             return true
         }
         if (!palm.accept(Sample(tool, phase, e.eventTime))) return true
+
+        if (fillMode && st.hasLineArt) {
+            if (phase == Phase.DOWN && fillId == -1) fillId = e.getPointerId(idx)
+            else if (phase == Phase.UP && e.getPointerId(idx) == fillId) {
+                fillId = -1
+                tmp[0] = e.getX(idx); tmp[1] = e.getY(idx); inverse.mapPoints(tmp)
+                if (st.fill(tmp[0].toInt(), tmp[1].toInt(), brushColor)) { invalidate(); onChanged?.invoke() }
+            }
+            return true
+        }
 
         when (phase) {
             Phase.DOWN -> if (activePointerId == -1) {

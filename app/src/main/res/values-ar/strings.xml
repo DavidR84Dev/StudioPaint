@@ -136,4 +136,13 @@
     <string name="persp_one">نقطة واحدة</string>
     <string name="persp_two">نقطتان</string>
     <string name="persp_three">3 نقاط</string>
+    <string name="tpl_title">اختر صفحة</string>
+    <string name="tpl_blank">صفحة فارغة</string>
+    <string name="tpl_sun">شمس</string>
+    <string name="tpl_house">بيت</string>
+    <string name="tpl_flower">زهرة</string>
+    <string name="tpl_fish">سمكة</string>
+    <string name="tpl_tree">شجرة</string>
+    <string name="tpl_rocket">صاروخ</string>
+    <string name="brush_fill">تعبئة</string>
 </resources>

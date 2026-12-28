@@ -136,4 +136,13 @@
     <string name="persp_one">1 बिंदु</string>
     <string name="persp_two">2 बिंदु</string>
     <string name="persp_three">3 बिंदु</string>
+    <string name="tpl_title">पन्ना चुनें</string>
+    <string name="tpl_blank">खाली पन्ना</string>
+    <string name="tpl_sun">सूरज</string>
+    <string name="tpl_house">घर</string>
+    <string name="tpl_flower">फूल</string>
+    <string name="tpl_fish">मछली</string>
+    <string name="tpl_tree">पेड़</string>
+    <string name="tpl_rocket">रॉकेट</string>
+    <string name="brush_fill">भरें</string>
 </resources>

@@ -56,6 +56,8 @@ class Layer(val id: Int, var name: String) {
     var blend = LayerBlend.NORMAL
     /** When on, painting only changes pixels that already have colour (their transparency is kept). */
     var alphaLock = false
+    /** Colouring-page outlines: the paint bucket treats this layer's pixels as walls. */
+    var lineArt = false
     val tiles = HashMap<Long, Tile>()
     val changed = HashSet<Long>()
     private val srcPaint = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC) }
@@ -143,6 +145,59 @@ class DrawingState(width: Int, height: Int) {
         nextId = loaded.maxOf { it.id } + 1
         activeIndex = active.coerceIn(0, layers.size - 1)
         dropHistory(); current = null; pending = null
+    }
+
+    /** Adds a line-art layer on top (colouring pages); the active layer stays the one below. */
+    fun addLineArtLayer(bitmap: Bitmap) {
+        val l = Layer(nextId++, "Lines"); l.lineArt = true; l.adopt(bitmap)
+        layers += l
+    }
+    val hasLineArt: Boolean get() = layers.any { it.lineArt }
+
+    /**
+     * Paint bucket: fills the region around (x, y) of the active layer, stopping at the line-art layer's lines.
+     * Returns false if there is nothing to fill there (outside, on a line, no line art, or the active layer is the lines).
+     */
+    fun fill(x: Int, y: Int, color: Int): Boolean {
+        val target = active
+        if (target.lineArt) return false
+        val walls = layers.filter { it.lineArt }.ifEmpty { return false }
+        val w = width; val h = height
+        val barrier = BooleanArray(w * h)
+        val px = IntArray(TileGrid.SIZE * TileGrid.SIZE)
+        for (l in walls) for ((k, t) in l.tiles) {
+            val ox = TileGrid.tx(k) * TileGrid.SIZE; val oy = TileGrid.ty(k) * TileGrid.SIZE
+            t.bitmap.getPixels(px, 0, TileGrid.SIZE, 0, 0, TileGrid.SIZE, TileGrid.SIZE)
+            for (j in 0 until TileGrid.SIZE) { val yy = oy + j; if (yy >= h) break
+                for (i in 0 until TileGrid.SIZE) { val xx = ox + i; if (xx >= w) break
+                    if ((px[j * TileGrid.SIZE + i] ushr 24) > 60) barrier[yy * w + xx] = true } }
+        }
+        val region = FloodFill.region(barrier, w, h, x, y) ?: return false
+        val mask = FloodFill.underLines(region, barrier, w, h, 2)
+        val edit = Edit(target.id)
+        val solid = color or (0xFF shl 24)
+        for (ty in 0 until TileGrid.count(h)) for (tx in 0 until TileGrid.count(w)) {
+            val ox = tx * TileGrid.SIZE; val oy = ty * TileGrid.SIZE
+            var any = false
+            loop@ for (j in 0 until TileGrid.SIZE) { val yy = oy + j; if (yy >= h) break
+                for (i in 0 until TileGrid.SIZE) { val xx = ox + i; if (xx >= w) break
+                    if (mask[yy * w + xx]) { any = true; break@loop } } }
+            if (!any) continue
+            val k = TileGrid.key(tx, ty)
+            val existing = target.tiles[k]
+            edit.tiles[k] = existing?.copy()
+            val t = existing ?: target.tile(k, true)!!
+            t.bitmap.getPixels(px, 0, TileGrid.SIZE, 0, 0, TileGrid.SIZE, TileGrid.SIZE)
+            for (j in 0 until TileGrid.SIZE) { val yy = oy + j; if (yy >= h) break
+                for (i in 0 until TileGrid.SIZE) { val xx = ox + i; if (xx >= w) break
+                    if (mask[yy * w + xx]) px[j * TileGrid.SIZE + i] = solid } }
+            t.bitmap.setPixels(px, 0, TileGrid.SIZE, 0, 0, TileGrid.SIZE, TileGrid.SIZE)
+            target.changed += k
+        }
+        pending = edit
+        redoStack.forEach { historyBytes -= it.bytes }; redoStack.clear()
+        commit()
+        return true
     }
 
     // ---- layers ----
