@@ -30,6 +30,11 @@ object FloodFill {
         return mask
     }
 
+    /** True when two ARGB colours differ by at most [tol] in every channel. */
+    fun similar(a: Int, b: Int, tol: Int): Boolean =
+        kotlin.math.abs((a ushr 24) - (b ushr 24)) <= tol && kotlin.math.abs(((a shr 16) and 255) - ((b shr 16) and 255)) <= tol &&
+        kotlin.math.abs(((a shr 8) and 255) - ((b shr 8) and 255)) <= tol && kotlin.math.abs((a and 255) - (b and 255)) <= tol
+
     /** Grows the region by [times] cells into barrier cells only, so a fill reaches under anti-aliased line edges. */
     fun underLines(mask: BooleanArray, barrier: BooleanArray, w: Int, h: Int, times: Int): BooleanArray {
         var cur = mask

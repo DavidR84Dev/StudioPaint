@@ -255,7 +255,7 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
             val kinds = if (kids) listOf(BrushKind.PENCIL, BrushKind.MARKER, BrushKind.AIRBRUSH) else BrushKind.values().toList()
             kinds.forEach { k -> ChoiceButton(brushLabel(k), !eraser && !fill && brush == k, d.minTarget) { brush = k; eraser = false; fill = false } }
             ChoiceButton(stringResource(R.string.eraser), eraser && !fill, d.minTarget) { eraser = true; fill = false }
-            if (view.state?.hasLineArt == true) ChoiceButton(stringResource(R.string.brush_fill), fill, d.minTarget) { fill = true; eraser = false }
+            ChoiceButton(stringResource(R.string.brush_fill), fill, d.minTarget) { fill = true; eraser = false }
             Text(stringResource(R.string.size_fmt, size.toInt()), color = c.text)
             androidx.compose.material3.Slider(value = size, onValueChange = { size = it }, valueRange = 2f..80f)
             if (!kids) {

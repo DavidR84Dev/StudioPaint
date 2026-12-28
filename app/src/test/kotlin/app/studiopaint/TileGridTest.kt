@@ -70,3 +70,13 @@ class FloodFillTest {
         org.junit.Assert.assertFalse(g[0])
     }
 }
+
+class ColourSimilarityTest {
+    @org.junit.Test fun closeColoursMatchAndFarOnesDoNot() {
+        val a = 0xFF204060.toInt()
+        org.junit.Assert.assertTrue(FloodFill.similar(a, 0xFF284868.toInt(), 40))
+        org.junit.Assert.assertFalse(FloodFill.similar(a, 0xFF800000.toInt(), 40))
+        org.junit.Assert.assertTrue(FloodFill.similar(0, 0x10000000, 40))        // transparent vs almost transparent
+        org.junit.Assert.assertFalse(FloodFill.similar(0, 0xFF000000.toInt(), 40)) // transparent vs opaque black
+    }
+}

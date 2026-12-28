@@ -285,7 +285,7 @@ class CanvasView(context: Context) : View(context) {
         }
         if (!palm.accept(Sample(tool, phase, e.eventTime))) return true
 
-        if (fillMode && st.hasLineArt) {
+        if (fillMode) {
             if (phase == Phase.DOWN && fillId == -1) fillId = e.getPointerId(idx)
             else if (phase == Phase.UP && e.getPointerId(idx) == fillId) {
                 fillId = -1

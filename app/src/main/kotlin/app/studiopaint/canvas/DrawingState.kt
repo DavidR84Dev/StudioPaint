@@ -161,10 +161,26 @@ class DrawingState(width: Int, height: Int) {
     fun fill(x: Int, y: Int, color: Int): Boolean {
         val target = active
         if (target.lineArt) return false
-        val walls = layers.filter { it.lineArt }.ifEmpty { return false }
+        if (x !in 0 until width || y !in 0 until height) return false
+        val walls = layers.filter { it.lineArt }
         val w = width; val h = height
         val barrier = BooleanArray(w * h)
         val px = IntArray(TileGrid.SIZE * TileGrid.SIZE)
+        val solid = color or (0xFF shl 24)
+        if (walls.isEmpty()) {
+            // no outlines: classic bucket on the active layer. The region is every connected pixel close in colour to the one tapped.
+            val argb = IntArray(w * h)
+            for ((k, t) in target.tiles) {
+                val ox = TileGrid.tx(k) * TileGrid.SIZE; val oy = TileGrid.ty(k) * TileGrid.SIZE
+                t.bitmap.getPixels(px, 0, TileGrid.SIZE, 0, 0, TileGrid.SIZE, TileGrid.SIZE)
+                for (j in 0 until TileGrid.SIZE) { val yy = oy + j; if (yy >= h) break
+                    for (i in 0 until TileGrid.SIZE) { val xx = ox + i; if (xx >= w) break
+                        argb[yy * w + xx] = px[j * TileGrid.SIZE + i] } }
+            }
+            val seed = argb[y * w + x]
+            if (seed == solid) return false
+            for (i in barrier.indices) barrier[i] = !FloodFill.similar(argb[i], seed, 40)
+        }
         for (l in walls) for ((k, t) in l.tiles) {
             val ox = TileGrid.tx(k) * TileGrid.SIZE; val oy = TileGrid.ty(k) * TileGrid.SIZE
             t.bitmap.getPixels(px, 0, TileGrid.SIZE, 0, 0, TileGrid.SIZE, TileGrid.SIZE)
@@ -173,9 +189,8 @@ class DrawingState(width: Int, height: Int) {
                     if ((px[j * TileGrid.SIZE + i] ushr 24) > 60) barrier[yy * w + xx] = true } }
         }
         val region = FloodFill.region(barrier, w, h, x, y) ?: return false
-        val mask = FloodFill.underLines(region, barrier, w, h, 2)
+        val mask = FloodFill.underLines(region, barrier, w, h, if (walls.isEmpty()) 1 else 2)
         val edit = Edit(target.id)
-        val solid = color or (0xFF shl 24)
         for (ty in 0 until TileGrid.count(h)) for (tx in 0 until TileGrid.count(w)) {
             val ox = tx * TileGrid.SIZE; val oy = ty * TileGrid.SIZE
             var any = false
