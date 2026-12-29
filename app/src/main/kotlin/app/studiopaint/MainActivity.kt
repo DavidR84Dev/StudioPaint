@@ -42,6 +42,8 @@ import app.studiopaint.canvas.DrawingState
 import app.studiopaint.canvas.LayerBlend
 import app.studiopaint.canvas.ShapeKind
 import app.studiopaint.canvas.SelectMode
+import app.studiopaint.canvas.PatternKind
+import app.studiopaint.canvas.Fills
 import app.studiopaint.ui.*
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -178,6 +180,18 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
     var fill by remember { mutableStateOf(false) }
     var pick by remember { mutableStateOf(false) }
     var selMode by remember { mutableStateOf<SelectMode?>(null) }
+    var gradient by remember { mutableStateOf(false) }
+    var gradRadial by remember { mutableStateOf(false) }
+    var color2 by remember { mutableIntStateOf(0xFFFFFFFF.toInt()) }
+    var gradTransparent by remember { mutableStateOf(false) }
+    var showPicker2 by remember { mutableStateOf(false) }
+    var fillPattern by remember { mutableStateOf(false) }
+    var patKind by remember { mutableStateOf(PatternKind.HALFTONE) }
+    var patPeriod by remember { mutableFloatStateOf(10f) }
+    var patDensity by remember { mutableFloatStateOf(0.3f) }
+    var wandTol by remember { mutableFloatStateOf(32f) }
+    var wandAll by remember { mutableStateOf(false) }
+    var secFill by rememberSaveable { mutableStateOf(false) }
     var secSelect by rememberSaveable { mutableStateOf(true) }
     var shape by remember { mutableStateOf<ShapeKind?>(null) }
     var shapeFilled by remember { mutableStateOf(false) }
@@ -244,11 +258,16 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
     view.brushSpacing = spacing
     view.brushKind = brush
     view.eraserMode = eraser
+    val patternPaint = remember(patKind, patPeriod.toInt(), patDensity, color, opacity) { Fills.pattern(patKind, patPeriod.toInt(), patDensity, color, opacity) }
+    view.fillPaint = if (fillPattern && !kids) patternPaint else null
+    view.gradientMode = gradient && !pick && selMode == null && !kids
+    view.gradientRadial = gradRadial; view.gradientEnd = color2; view.gradientEndTransparent = gradTransparent
+    view.wandTolerance = wandTol.toInt(); view.wandAllLayers = wandAll
     view.selectMode = if (kids) null else selMode
     LaunchedEffect(selMode) {
         if (selMode == null) {
             val st = view.state
-            if (st != null && (st.selection != null || st.floating != null)) { st.clearSelection(); view.invalidate(); version++ }
+            if (st != null && (st.hasSelection || st.floating != null)) { st.clearSelection(); view.invalidate(); version++ }
         }
     }
     view.pickMode = pick
@@ -297,23 +316,32 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             val tileW = if (kids) 56.dp else 51.dp
-            val idle = !eraser && !fill && !pick && shape == null
+            val idle = !eraser && !fill && !pick && shape == null && !gradient && selMode == null
             PanelSection(stringResource(R.string.sec_tools), Ic.TOOLS, secTools, { secTools = !secTools }) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     val kinds = if (kids) listOf(BrushKind.PENCIL, BrushKind.MARKER, BrushKind.AIRBRUSH) else BrushKind.values().toList()
                     kinds.forEach { k ->
-                        ToolTile(brushLabel(k), idle && brush == k, tileW, { brush = k; eraser = false; fill = false; pick = false; shape = null; selMode = null }) { SpIcon(brushIcon(k)) }
+                        ToolTile(brushLabel(k), idle && brush == k, tileW, { brush = k; eraser = false; fill = false; pick = false; shape = null; selMode = null; gradient = false }) { SpIcon(brushIcon(k)) }
                     }
-                    ToolTile(stringResource(R.string.eraser), eraser && !fill && !pick, tileW, { eraser = true; fill = false; pick = false; shape = null; selMode = null }) { SpIcon(Ic.ERASER) }
-                    ToolTile(stringResource(R.string.brush_fill), fill && !pick, tileW, { fill = true; eraser = false; pick = false; shape = null; selMode = null }) { SpIcon(Ic.FILL) }
+                    ToolTile(stringResource(R.string.eraser), eraser && !fill && !pick, tileW, { eraser = true; fill = false; pick = false; shape = null; selMode = null; gradient = false }) { SpIcon(Ic.ERASER) }
+                    ToolTile(stringResource(R.string.brush_fill), fill && !pick, tileW, { fill = true; eraser = false; pick = false; shape = null; selMode = null; gradient = false }) { SpIcon(Ic.FILL) }
+                    if (!kids) ToolTile(stringResource(R.string.tool_gradient), gradient && !pick, tileW, { gradient = true; fill = false; eraser = false; pick = false; shape = null; selMode = null }) { SpIcon(Ic.GRADIENT) }
                     ToolTile(stringResource(R.string.tool_pick), pick, tileW, { pick = true }) { SpIcon(Ic.PICKER) }
                 }
             }
             if (!kids) PanelSection(stringResource(R.string.sec_select), Ic.SEL_RECT, secSelect, { secSelect = !secSelect }) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    listOf(SelectMode.RECT to Ic.SEL_RECT, SelectMode.ELLIPSE to Ic.SEL_ELLIPSE, SelectMode.LASSO to Ic.SEL_LASSO).forEach { (mo, ic) ->
-                        ToolTile(stringResource(when (mo) { SelectMode.RECT -> R.string.sel_rect; SelectMode.ELLIPSE -> R.string.sel_ellipse; SelectMode.LASSO -> R.string.sel_lasso }),
-                            selMode == mo && !pick, tileW, { selMode = mo; shape = null; eraser = false; fill = false; pick = false }) { SpIcon(ic) }
+                    listOf(SelectMode.RECT to Ic.SEL_RECT, SelectMode.ELLIPSE to Ic.SEL_ELLIPSE, SelectMode.LASSO to Ic.SEL_LASSO, SelectMode.WAND to Ic.WAND).forEach { (mo, ic) ->
+                        ToolTile(stringResource(when (mo) { SelectMode.RECT -> R.string.sel_rect; SelectMode.ELLIPSE -> R.string.sel_ellipse; SelectMode.LASSO -> R.string.sel_lasso; SelectMode.WAND -> R.string.sel_wand }),
+                            selMode == mo && !pick, tileW, { selMode = mo; shape = null; eraser = false; fill = false; pick = false; gradient = false }) { SpIcon(ic) }
+                    }
+                }
+                if (selMode == SelectMode.WAND) {
+                    Text(stringResource(R.string.sel_wand_tol_fmt, wandTol.toInt()), color = c.text)
+                    androidx.compose.material3.Slider(value = wandTol, onValueChange = { wandTol = it }, valueRange = 0f..120f)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        androidx.compose.material3.Checkbox(checked = wandAll, onCheckedChange = { wandAll = it })
+                        Text(stringResource(R.string.sel_wand_all), color = c.text)
                     }
                 }
                 if (selMode != null) key(version) {
@@ -326,22 +354,65 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
                         IconTextButton(Ic.FLIP_V, stringResource(R.string.sel_flip_v), d.minTarget) { fl.flipV = !fl.flipV; after() }
                         IconTextButton(Ic.CHECK, stringResource(R.string.sel_apply), d.minTarget) { st.commitFloat(); after() }
                         IconTextButton(Ic.CLOSE, stringResource(R.string.sel_cancel), d.minTarget) { st.cancelFloat(); after() }
-                    } else if (st != null && st.selection != null) {
+                    } else if (st != null && st.hasSelection) {
                         IconTextButton(Ic.MOVE, stringResource(R.string.sel_move), d.minTarget) { st.lift(true); after() }
                         IconTextButton(Ic.COPY, stringResource(R.string.sel_copy), d.minTarget) { st.lift(false); after() }
                         IconTextButton(Ic.LAYERS, stringResource(R.string.sel_to_layer_copy), d.minTarget) { st.selectionToNewLayer(false); after() }
                         IconTextButton(Ic.LAYERS, stringResource(R.string.sel_to_layer_cut), d.minTarget) { st.selectionToNewLayer(true); after() }
                         IconTextButton(Ic.FILL, stringResource(R.string.sel_fill), d.minTarget) { st.fillSelection(color); after() }
+                        IconTextButton(Ic.PATTERN, stringResource(R.string.sel_fill_pattern), d.minTarget) { st.fillSelectionWith(patternPaint); after() }
                         IconTextButton(Ic.CLEAR, stringResource(R.string.sel_delete), d.minTarget) { st.deleteSelection(); after() }
                         IconTextButton(Ic.CLOSE, stringResource(R.string.sel_deselect), d.minTarget) { st.clearSelection(); after() }
                     } else Text(stringResource(R.string.sel_hint), color = c.textMuted, fontSize = 12.sp)
                 }
             }
+            if (!kids) PanelSection(stringResource(R.string.sec_fill), Ic.PATTERN, secFill, { secFill = !secFill }) {
+                Text(stringResource(R.string.fill_bucket_with), color = c.textMuted, fontSize = 12.sp)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    ToolTile(stringResource(R.string.fill_colour), !fillPattern, tileW, { fillPattern = false }) { SpIcon(Ic.FILL) }
+                    ToolTile(stringResource(R.string.fill_pattern), fillPattern, tileW, { fillPattern = true }) { SpIcon(Ic.PATTERN) }
+                }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    PatternKind.values().forEach { k ->
+                        ToolTile(patternLabel(k), patKind == k, tileW, { patKind = k; fillPattern = true }) { SpIcon(Ic.PATTERN) }
+                    }
+                }
+                Text(stringResource(R.string.pat_size_fmt, patPeriod.toInt()), color = c.text)
+                androidx.compose.material3.Slider(value = patPeriod, onValueChange = { patPeriod = it }, valueRange = 4f..40f)
+                if (patKind != PatternKind.CHECKER) {
+                    Text(stringResource(R.string.pat_density_fmt, (patDensity * 100).toInt()), color = c.text)
+                    androidx.compose.material3.Slider(value = patDensity, onValueChange = { patDensity = it }, valueRange = 0.08f..0.8f)
+                }
+                androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(56.dp).background(Color.White, RoundedCornerShape(8.dp)).clipToBounds()) {
+                    androidx.compose.ui.graphics.drawscope.drawIntoCanvas { it.nativeCanvas.drawRect(0f, 0f, size.width, size.height, patternPaint) }
+                }
+                Text(stringResource(R.string.grad_title), color = c.text, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    ToolTile(stringResource(R.string.grad_linear), gradient && !gradRadial, tileW, { gradRadial = false; gradient = true; fill = false; eraser = false; pick = false; shape = null; selMode = null }) { SpIcon(Ic.GRADIENT) }
+                    ToolTile(stringResource(R.string.grad_radial), gradient && gradRadial, tileW, { gradRadial = true; gradient = true; fill = false; eraser = false; pick = false; shape = null; selMode = null }) { SpIcon(Ic.CALIB) }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.size(34.dp).background(Color(color), CircleShape).border(1.dp, c.border, CircleShape))
+                    SpIcon(Ic.RIGHT, size = 18.dp, tint = c.textMuted)
+                    Box(Modifier.size(34.dp).background(if (gradTransparent) Color.Transparent else Color(color2), CircleShape).border(2.dp, c.focus, CircleShape)
+                        .clickable { showPicker2 = true }.semantics { contentDescription = ColourTheory.hex(color2) })
+                    OutlinedButton(onClick = { val t = color; color = color2; color2 = t }, contentPadding = PaddingValues(horizontal = 8.dp), modifier = Modifier.heightIn(min = 36.dp)) { Text(stringResource(R.string.grad_swap), maxLines = 1) }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.material3.Checkbox(checked = gradTransparent, onCheckedChange = { gradTransparent = it })
+                    Text(stringResource(R.string.grad_transparent), color = c.text)
+                }
+                androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(24.dp).clipToBounds()) {
+                    val c2 = if (gradTransparent) (color and 0x00FFFFFF) else color2
+                    androidx.compose.ui.graphics.drawscope.drawIntoCanvas { it.nativeCanvas.drawRect(0f, 0f, size.width, size.height, Fills.gradient(false, 0f, 0f, size.width, 0f, color or (0xFF shl 24), c2 or (if (gradTransparent) 0 else (0xFF shl 24)), 1f)) }
+                }
+                Text(stringResource(R.string.grad_hint), color = c.textMuted, fontSize = 12.sp)
+            }
             PanelSection(stringResource(R.string.sec_shapes), Ic.SHAPES, secShapes, { secShapes = !secShapes }) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     val shown = if (kids) listOf(ShapeKind.LINE, ShapeKind.RECT, ShapeKind.ELLIPSE, ShapeKind.TRIANGLE, ShapeKind.STAR, ShapeKind.HEART) else ShapeKind.values().toList()
                     shown.forEach { k ->
-                        ToolTile(shapeLabel(k), shape == k && !pick && !fill && !eraser, tileW, { shape = k; eraser = false; fill = false; pick = false; selMode = null }) { SpShapeIcon(k) }
+                        ToolTile(shapeLabel(k), shape == k && !pick && !fill && !eraser, tileW, { shape = k; eraser = false; fill = false; pick = false; selMode = null; gradient = false }) { SpShapeIcon(k) }
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -359,7 +430,7 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
                     StylePresets.all.forEach { pr ->
                         ToolTile(presetLabel(pr.id), false, tileW, {
                             brush = pr.brush; size = pr.size; opacity = pr.opacity; spacing = pr.spacing
-                            eraser = false; fill = false; pick = false; shape = null; selMode = null
+                            eraser = false; fill = false; pick = false; shape = null; selMode = null; gradient = false
                         }) { SpIcon(brushIcon(pr.brush)) }
                     }
                 }
@@ -495,6 +566,7 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
         { if (kids) showShareGate = true else view.state?.let { shareDrawing(ctx, it.flatten()) } }) { showExport = false }
     if (showShareGate) AdultGate(onPass = { showShareGate = false; view.state?.let { shareDrawing(ctx, it.flatten()) } }, onDismiss = { showShareGate = false })
     if (gateMode) AdultGate(onPass = { gateMode = false; onSwitchMode() }, onDismiss = { gateMode = false })
+    if (showPicker2) ColourWheelDialog(color2, recent, { color2 = it }) { showPicker2 = false }
     if (showPicker) ColourWheelDialog(color, recent, { color = it; eraser = false }) { showPicker = false }
     if (gateClear) AdultGate(onPass = { gateClear = false; confirmClear = true }, onDismiss = { gateClear = false })
     if (confirmClear) androidx.compose.material3.AlertDialog(
@@ -534,6 +606,11 @@ fun LayersPanel(st: DrawingState, minSize: androidx.compose.ui.unit.Dp, view: Ca
     val act = st.active
     OutlinedButton({ act.blend = act.blend.next(); view.invalidate(); changed() }, Modifier.fillMaxWidth().heightIn(min = minSize),
         contentPadding = PaddingValues(2.dp)) { Text(stringResource(R.string.blend_fmt, blendLabel(act.blend)), maxLines = 1) }
+    if (st.activeIndex > 0) Row(verticalAlignment = Alignment.CenterVertically) {
+        androidx.compose.material3.Checkbox(checked = act.clip, onCheckedChange = { act.clip = it; act.changed.addAll(act.allKeys()); view.invalidate(); changed() })
+        SpIcon(Ic.CLIP, size = 18.dp, tint = c.textMuted); Spacer(Modifier.width(6.dp))
+        Text(stringResource(R.string.layer_clip), color = c.text)
+    }
     Row(verticalAlignment = Alignment.CenterVertically) {
         androidx.compose.material3.Checkbox(checked = act.alphaLock, onCheckedChange = { act.alphaLock = it; changed() })
         Text(stringResource(R.string.alpha_lock), color = c.text)
@@ -670,6 +747,12 @@ private fun shapeLabel(k: ShapeKind): String = stringResource(when (k) {
     ShapeKind.ROUNDRECT -> R.string.shape_round; ShapeKind.ELLIPSE -> R.string.shape_ellipse; ShapeKind.TRIANGLE -> R.string.shape_triangle
     ShapeKind.DIAMOND -> R.string.shape_diamond; ShapeKind.PENTAGON -> R.string.shape_pentagon; ShapeKind.HEXAGON -> R.string.shape_hexagon
     ShapeKind.STAR -> R.string.shape_star; ShapeKind.HEART -> R.string.shape_heart
+})
+
+@Composable
+private fun patternLabel(k: PatternKind): String = stringResource(when (k) {
+    PatternKind.DOTS -> R.string.pat_dots; PatternKind.HALFTONE -> R.string.pat_halftone; PatternKind.LINES -> R.string.pat_lines
+    PatternKind.DIAGONAL -> R.string.pat_diagonal; PatternKind.CROSSHATCH -> R.string.pat_cross; PatternKind.CHECKER -> R.string.pat_checker
 })
 
 @Composable

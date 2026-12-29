@@ -168,3 +168,21 @@ class ColourTheoryTest {
         assertEquals(listOf(4, 2, 3), l)
     }
 }
+
+class PatternsTest {
+    private fun cov(k: app.studiopaint.canvas.PatternKind, p: Int, d: Float) = app.studiopaint.canvas.Patterns.coverage(k, p, d)
+    @Test fun coverageMatchesTheRequestedDensity() {
+        val K = app.studiopaint.canvas.PatternKind.values()
+        assertEquals(0.30f, cov(K[0], 16, 0.30f), 0.03f)     // dots
+        assertEquals(0.30f, cov(K[1], 16, 0.30f), 0.03f)     // halftone
+        assertEquals(0.25f, cov(K[2], 16, 0.25f), 0.02f)     // lines
+        assertEquals(0.25f, cov(K[3], 16, 0.25f), 0.02f)     // diagonal
+        assertEquals(0.40f, cov(K[4], 16, 0.40f), 0.03f)     // crosshatch
+        assertEquals(0.50f, cov(K[5], 16, 0.10f), 0.01f)     // checker ignores density
+    }
+    @Test fun patternsRepeatEveryPeriod() {
+        for (k in app.studiopaint.canvas.PatternKind.values()) for (x in listOf(0.3f, 3.7f, 9.1f)) for (y in listOf(1.2f, 5.5f)) {
+            assertEquals(k.name, app.studiopaint.canvas.Patterns.inks(k, x, y, 12, 0.3f), app.studiopaint.canvas.Patterns.inks(k, x + 12f, y + 24f, 12, 0.3f))
+        }
+    }
+}

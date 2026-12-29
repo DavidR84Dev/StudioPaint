@@ -24,7 +24,7 @@ enum class Ic {
     PENCIL, INK, MARKER, AIRBRUSH, WATERCOLOR, ERASER, FILL, PICKER,
     BACK, EXPORT, MODE, UNDO, REDO, FIT, CLEAR, LAYERS, GUIDES, CURVE, CALIB, CUBE, MOUNTAIN,
     ADD, UP, DOWN, LEFT, RIGHT, EYE, GRID, PALETTE, STYLE, SYMMETRY, PERSPECTIVE, RULER, SLIDERS, PERSON, SHAPES,
-    TOPBAR, SIDEBAR, TOOLS, SEL_RECT, SEL_ELLIPSE, SEL_LASSO, COPY, CHECK, CLOSE, FLIP_V, MOVE,
+    TOPBAR, SIDEBAR, TOOLS, SEL_RECT, SEL_ELLIPSE, SEL_LASSO, COPY, CHECK, CLOSE, FLIP_V, MOVE, WAND, GRADIENT, PATTERN, CLIP,
 }
 
 @Composable
@@ -116,6 +116,10 @@ private fun DrawScope.drawIc(ic: Ic, color: Color) {
         Ic.CLOSE -> { g.line(6f, 6f, 18f, 18f); g.line(18f, 6f, 6f, 18f) }
         Ic.FLIP_V -> { g.line(3f, 12f, 21f, 12f); g.poly(7f, 9f, 17f, 9f, 12f, 3f); g.poly(7f, 15f, 17f, 15f, 12f, 21f) }
         Ic.MOVE -> { g.line(12f, 3f, 12f, 21f); g.line(3f, 12f, 21f, 12f); g.line(9f, 6f, 12f, 3f, 15f, 6f); g.line(9f, 18f, 12f, 21f, 15f, 18f); g.line(6f, 9f, 3f, 12f, 6f, 15f); g.line(18f, 9f, 21f, 12f, 18f, 15f) }
+        Ic.WAND -> { g.line(4f, 20f, 13f, 11f); g.line(17f, 3f, 17f, 11f); g.line(13f, 7f, 21f, 7f); g.line(14.2f, 4.2f, 19.8f, 9.8f); g.line(19.8f, 4.2f, 14.2f, 9.8f) }
+        Ic.GRADIENT -> { g.rect(4f, 4f, 20f, 20f); g.line(9f, 6f, 9f, 18f); g.line(13f, 8f, 13f, 16f); g.line(17f, 10f, 17f, 14f) }
+        Ic.PATTERN -> { g.rect(4f, 4f, 20f, 20f); g.dot(9f, 9f, 1.5f); g.dot(15f, 9f, 1.5f); g.dot(9f, 15f, 1.5f); g.dot(15f, 15f, 1.5f) }
+        Ic.CLIP -> { g.poly(4f, 13f, 20f, 13f, 20f, 20f, 4f, 20f); g.line(12f, 4f, 12f, 10f); g.line(9f, 7f, 12f, 10f, 15f, 7f) }
         Ic.TOOLS -> { g.poly(4f, 20f, 5f, 15f, 16f, 4f, 20f, 8f, 9f, 19f); g.line(13f, 7f, 17f, 11f) }
     }
 }

@@ -61,6 +61,8 @@ class Layer(val id: Int, var name: String) {
     var alphaLock = false
     /** Colouring-page outlines: the paint bucket treats this layer's pixels as walls. */
     var lineArt = false
+    /** Clipped to the layer below: only shows where that layer has paint (fabric on a garment, tone inside a shape). */
+    var clip = false
     val tiles = HashMap<Long, Tile>()
     val changed = HashSet<Long>()
     private val srcPaint = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC) }
@@ -169,35 +171,10 @@ class DrawingState(width: Int, height: Int) {
     fun fill(x: Int, y: Int, color: Int): Boolean {
         val target = active
         if (target.lineArt) return false
-        if (x !in 0 until width || y !in 0 until height) return false
-        val walls = layers.filter { it.lineArt }
         val w = width; val h = height
-        val barrier = BooleanArray(w * h)
-        val px = IntArray(TileGrid.SIZE * TileGrid.SIZE)
         val solid = color or (0xFF shl 24)
-        if (walls.isEmpty()) {
-            // no outlines: classic bucket on the active layer. The region is every connected pixel close in colour to the one tapped.
-            val argb = IntArray(w * h)
-            for ((k, t) in target.tiles) {
-                val ox = TileGrid.tx(k) * TileGrid.SIZE; val oy = TileGrid.ty(k) * TileGrid.SIZE
-                t.bitmap.getPixels(px, 0, TileGrid.SIZE, 0, 0, TileGrid.SIZE, TileGrid.SIZE)
-                for (j in 0 until TileGrid.SIZE) { val yy = oy + j; if (yy >= h) break
-                    for (i in 0 until TileGrid.SIZE) { val xx = ox + i; if (xx >= w) break
-                        argb[yy * w + xx] = px[j * TileGrid.SIZE + i] } }
-            }
-            val seed = argb[y * w + x]
-            if (seed == solid) return false
-            for (i in barrier.indices) barrier[i] = !FloodFill.similar(argb[i], seed, 40)
-        }
-        for (l in walls) for ((k, t) in l.tiles) {
-            val ox = TileGrid.tx(k) * TileGrid.SIZE; val oy = TileGrid.ty(k) * TileGrid.SIZE
-            t.bitmap.getPixels(px, 0, TileGrid.SIZE, 0, 0, TileGrid.SIZE, TileGrid.SIZE)
-            for (j in 0 until TileGrid.SIZE) { val yy = oy + j; if (yy >= h) break
-                for (i in 0 until TileGrid.SIZE) { val xx = ox + i; if (xx >= w) break
-                    if ((px[j * TileGrid.SIZE + i] ushr 24) > 60) barrier[yy * w + xx] = true } }
-        }
-        val region = FloodFill.region(barrier, w, h, x, y) ?: return false
-        val mask = FloodFill.underLines(region, barrier, w, h, if (walls.isEmpty()) 1 else 2)
+        val mask = regionAt(x, y, 40, false, solid) ?: return false
+        val px = IntArray(TileGrid.SIZE * TileGrid.SIZE)
         val edit = Edit(target.id)
         for (ty in 0 until TileGrid.count(h)) for (tx in 0 until TileGrid.count(w)) {
             val ox = tx * TileGrid.SIZE; val oy = ty * TileGrid.SIZE
@@ -222,6 +199,113 @@ class DrawingState(width: Int, height: Int) {
         commit()
         return true
     }
+
+    private fun layerPixels(l: Layer): IntArray {
+        val w = width; val h = height
+        val argb = IntArray(w * h)
+        val px = IntArray(TileGrid.SIZE * TileGrid.SIZE)
+        for ((k, t) in l.tiles) {
+            val ox = TileGrid.tx(k) * TileGrid.SIZE; val oy = TileGrid.ty(k) * TileGrid.SIZE
+            t.bitmap.getPixels(px, 0, TileGrid.SIZE, 0, 0, TileGrid.SIZE, TileGrid.SIZE)
+            for (j in 0 until TileGrid.SIZE) { val yy = oy + j; if (yy >= h) break
+                for (i in 0 until TileGrid.SIZE) { val xx = ox + i; if (xx >= w) break
+                    argb[yy * w + xx] = px[j * TileGrid.SIZE + i] } }
+        }
+        return argb
+    }
+
+    /**
+     * The connected region around (x, y): with line-art layers present (and the active layer not one of them) the region is
+     * bounded by their lines; otherwise it is every connected pixel within [tol] of the tapped colour, on the active layer or,
+     * with [allLayers], on what is visible. Null when outside, on a wall, or when the tapped colour equals [skipSeed].
+     */
+    private fun regionAt(x: Int, y: Int, tol: Int, allLayers: Boolean, skipSeed: Int?): BooleanArray? {
+        if (x !in 0 until width || y !in 0 until height) return null
+        val target = active
+        val w = width; val h = height
+        val walls = if (allLayers || target.lineArt) emptyList() else layers.filter { it.lineArt }
+        val barrier = BooleanArray(w * h)
+        val px = IntArray(TileGrid.SIZE * TileGrid.SIZE)
+        if (walls.isEmpty()) {
+            val argb = if (allLayers) { val f = flatten(); val a = IntArray(w * h); f.getPixels(a, 0, w, 0, 0, w, h); f.recycle(); a } else layerPixels(target)
+            val seed = argb[y * w + x]
+            if (skipSeed != null && seed == skipSeed) return null
+            for (i in barrier.indices) barrier[i] = !FloodFill.similar(argb[i], seed, tol)
+        }
+        for (l in walls) for ((k, t) in l.tiles) {
+            val ox = TileGrid.tx(k) * TileGrid.SIZE; val oy = TileGrid.ty(k) * TileGrid.SIZE
+            t.bitmap.getPixels(px, 0, TileGrid.SIZE, 0, 0, TileGrid.SIZE, TileGrid.SIZE)
+            for (j in 0 until TileGrid.SIZE) { val yy = oy + j; if (yy >= h) break
+                for (i in 0 until TileGrid.SIZE) { val xx = ox + i; if (xx >= w) break
+                    if ((px[j * TileGrid.SIZE + i] ushr 24) > 60) barrier[yy * w + xx] = true } }
+        }
+        val region = FloodFill.region(barrier, w, h, x, y) ?: return null
+        return FloodFill.underLines(region, barrier, w, h, if (walls.isEmpty()) 1 else 2)
+    }
+
+    /** Alpha mask (ALPHA_8) of a region, sized to its bounding box; fills [bounds] with that box. Null if the region is empty. */
+    private fun maskFromRegion(region: BooleanArray, bounds: RectF): Bitmap? {
+        val w = width; val h = height
+        var x0 = w; var y0 = h; var x1 = -1; var y1 = -1
+        for (y in 0 until h) for (x in 0 until w) if (region[y * w + x]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y }
+        if (x1 < 0) return null
+        val bw = x1 - x0 + 1; val bh = y1 - y0 + 1
+        val bytes = ByteArray(bw * bh)
+        for (y in 0 until bh) for (x in 0 until bw) if (region[(y0 + y) * w + x0 + x]) bytes[y * bw + x] = -1
+        val m = Bitmap.createBitmap(bw, bh, Bitmap.Config.ALPHA_8)
+        m.copyPixelsFromBuffer(java.nio.ByteBuffer.wrap(bytes))
+        bounds.set(x0.toFloat(), y0.toFloat(), (x1 + 1).toFloat(), (y1 + 1).toFloat())
+        return m
+    }
+
+    /** Paint bucket with a pattern (or any paint) instead of a flat colour: same region rules as [fill]. */
+    fun fillRegionPaint(x: Int, y: Int, paint: Paint): Boolean {
+        if (active.lineArt) return false
+        commitFloat()
+        val region = regionAt(x, y, 40, false, null) ?: return false
+        val b = RectF(); val mask = maskFromRegion(region, b) ?: return false
+        val ok = paintThroughMask(mask, b, paint); mask.recycle()
+        return ok
+    }
+
+    /** Magic wand: selects the region around (x, y) (see [regionAt]); false and no selection when there is none. */
+    fun wand(x: Int, y: Int, tol: Int, allLayers: Boolean): Boolean {
+        commitFloat()
+        val region = regionAt(x, y, tol, allLayers, null)
+        val b = RectF()
+        val m = if (region == null) null else maskFromRegion(region, b)
+        if (m == null) { clearSelection(); return false }
+        selBitmap?.recycle(); selBitmap = m; selection = null; selectionBounds.set(b)
+        return true
+    }
+
+    /** Draws [paint] over [b] (the whole page when there is no mask) through [mask], onto the active layer: one undo step. */
+    private fun paintThroughMask(mask: Bitmap?, b: RectF, paint: Paint): Boolean {
+        commitFloat()
+        val l = active
+        val bw = b.width().toInt(); val bh = b.height().toInt()
+        if (bw < 1 || bh < 1) return false
+        val out = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888)
+        val c = Canvas(out); c.translate(-b.left, -b.top); c.drawRect(b, paint); c.setMatrix(null)
+        if (mask != null) c.drawBitmap(mask, 0f, 0f, dstIn)
+        val e = Edit(l.id); val m = Matrix(); m.postTranslate(b.left, b.top)
+        pasteBitmap(l, out, m, e, if (l.alphaLock) srcAtopPaint else smooth, !l.alphaLock)
+        out.recycle(); pushEdit(e)
+        return true
+    }
+
+    /** Fills the selection with [paint] (pattern or gradient). */
+    fun fillSelectionWith(paint: Paint): Boolean {
+        commitFloat()
+        if (!hasSelection) return false
+        val b = RectF(selectionBounds); val mask = selMask()
+        val ok = paintThroughMask(mask, b, paint); mask.recycle()
+        return ok
+    }
+
+    /** Applies a gradient paint to the selection, or to the whole page when nothing is selected. */
+    fun fillGradient(paint: Paint): Boolean =
+        if (hasSelection) fillSelectionWith(paint) else paintThroughMask(null, RectF(0f, 0f, width.toFloat(), height.toFloat()), paint)
 
     // ---- layers ----
     fun select(i: Int) { if (i in layers.indices) { commitFloat(); activeIndex = i } }
@@ -268,6 +352,11 @@ class DrawingState(width: Int, height: Int) {
     /** The selection outline in page coordinates, or null. */
     var selection: Path? = null
         private set
+    private var selBitmap: Bitmap? = null
+    /** The wand's selection mask (ALPHA_8, sized to [selectionBounds]); the lasso, rectangle and oval use [selection] instead. */
+    val selectionBitmap: Bitmap? get() = selBitmap
+    val hasSelection: Boolean get() = selection != null || selBitmap != null
+    private fun selMask(): Bitmap = selBitmap?.copy(Bitmap.Config.ALPHA_8, false) ?: maskOf(selection!!, selectionBounds)
     val selectionBounds = RectF()
     var floating: Floating? = null
         private set
@@ -276,6 +365,7 @@ class DrawingState(width: Int, height: Int) {
     private val dstIn = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
     private val dstOut = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT) }
     private val smooth = Paint(Paint.FILTER_BITMAP_FLAG)
+    private val srcAtopPaint = Paint(Paint.FILTER_BITMAP_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_ATOP) }
 
     private fun pushEdit(e: Edit) {
         if (e.tiles.isEmpty()) return
@@ -286,6 +376,7 @@ class DrawingState(width: Int, height: Int) {
 
     fun setSelection(p: Path?) {
         commitFloat()
+        selBitmap?.recycle(); selBitmap = null
         if (p == null) { selection = null; return }
         val b = RectF(); p.computeBounds(b, true)
         if (!b.intersect(0f, 0f, width.toFloat(), height.toFloat()) || b.width() < 2f || b.height() < 2f) { selection = null; return }
@@ -293,7 +384,7 @@ class DrawingState(width: Int, height: Int) {
             Math.ceil(b.right.toDouble()).toFloat(), Math.ceil(b.bottom.toDouble()).toFloat())
         selection = Path(p)
     }
-    fun clearSelection() { commitFloat(); selection = null }
+    fun clearSelection() { commitFloat(); selection = null; selBitmap?.recycle(); selBitmap = null }
 
     private fun maskOf(p: Path, b: RectF): Bitmap {
         val m = Bitmap.createBitmap(b.width().toInt().coerceAtLeast(1), b.height().toInt().coerceAtLeast(1), Bitmap.Config.ALPHA_8)
@@ -336,15 +427,15 @@ class DrawingState(width: Int, height: Int) {
         }
     }
 
-    private fun pasteBitmap(l: Layer, bmp: Bitmap, m: Matrix, e: Edit) {
+    private fun pasteBitmap(l: Layer, bmp: Bitmap, m: Matrix, e: Edit, paint: Paint = smooth, create: Boolean = true) {
         val r = RectF(0f, 0f, bmp.width.toFloat(), bmp.height.toFloat()); m.mapRect(r)
         r.inset(-2f, -2f)
         val keys = keysIn(r)
         remember(e, l, keys)
         for (k in keys) {
-            val t = l.tile(k, true) ?: continue
+            val t = (if (create) l.tile(k, true) else l.tiles[k]) ?: continue
             t.canvas.save(); t.canvas.translate(-(TileGrid.tx(k) * TileGrid.SIZE).toFloat(), -(TileGrid.ty(k) * TileGrid.SIZE).toFloat())
-            t.canvas.concat(m); t.canvas.drawBitmap(bmp, 0f, 0f, smooth); t.canvas.restore()
+            t.canvas.concat(m); t.canvas.drawBitmap(bmp, 0f, 0f, paint); t.canvas.restore()
             l.changed += k
         }
     }
@@ -352,8 +443,8 @@ class DrawingState(width: Int, height: Int) {
     /** Removes the selected pixels from the active layer (one undo step). */
     fun deleteSelection(): Boolean {
         commitFloat()
-        val p = selection ?: return false; val b = RectF(selectionBounds); val l = active
-        val mask = maskOf(p, b); val e = Edit(l.id)
+        if (!hasSelection) return false; val b = RectF(selectionBounds); val l = active
+        val mask = selMask(); val e = Edit(l.id)
         eraseMask(l, mask, b, e); mask.recycle(); pushEdit(e)
         return true
     }
@@ -361,8 +452,8 @@ class DrawingState(width: Int, height: Int) {
     /** Paints the selection with a flat colour on the active layer (one undo step). */
     fun fillSelection(color: Int): Boolean {
         commitFloat()
-        val p = selection ?: return false; val b = RectF(selectionBounds); val l = active
-        val mask = maskOf(p, b); val e = Edit(l.id)
+        if (!hasSelection) return false; val b = RectF(selectionBounds); val l = active
+        val mask = selMask(); val e = Edit(l.id)
         val keys = keysIn(b); remember(e, l, keys)
         val paint = Paint().apply { colorFilter = android.graphics.PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN) }
         for (k in keys) {
@@ -378,8 +469,8 @@ class DrawingState(width: Int, height: Int) {
     /** Puts a copy (or, with [cut], the pixels themselves) of the selection on a new layer above, in the same place. */
     fun selectionToNewLayer(cut: Boolean): Boolean {
         commitFloat()
-        val p = selection ?: return false; val b = RectF(selectionBounds); val src = active
-        val mask = maskOf(p, b); val bmp = extract(src, mask, b)
+        if (!hasSelection) return false; val b = RectF(selectionBounds); val src = active
+        val mask = selMask(); val bmp = extract(src, mask, b)
         if (cut) { val e = Edit(src.id); eraseMask(src, mask, b, e); pushEdit(e) }
         mask.recycle()
         addLayer()
@@ -392,8 +483,8 @@ class DrawingState(width: Int, height: Int) {
     /** Lifts the selected pixels so they can be moved, scaled, rotated and flipped; [cut] = leave a hole, otherwise a copy floats. */
     fun lift(cut: Boolean): Boolean {
         commitFloat()
-        val p = selection ?: return false; val b = RectF(selectionBounds); val l = active
-        val mask = maskOf(p, b); val bmp = extract(l, mask, b)
+        if (!hasSelection) return false; val b = RectF(selectionBounds); val l = active
+        val mask = selMask(); val bmp = extract(l, mask, b)
         val e = Edit(l.id)
         if (cut) eraseMask(l, mask, b, e)
         mask.recycle()
@@ -415,6 +506,7 @@ class DrawingState(width: Int, height: Int) {
                 val np = Path(sp); np.transform(mm)
                 setSelectionRaw(np)
             }
+            if (selection == null) { selBitmap?.recycle(); selBitmap = null }
             pushEdit(e)
         }
         f.bitmap.recycle()
@@ -486,7 +578,7 @@ class DrawingState(width: Int, height: Int) {
     fun undo() { if (floating != null) { cancelFloat(); return }; if (done.isNotEmpty()) { val e = done.removeAt(done.lastIndex); swap(e); redoStack += e } }
     fun redo() { if (redoStack.isNotEmpty()) { val e = redoStack.removeAt(redoStack.lastIndex); swap(e); done += e } }
     fun clearAll() {
-        floating?.bitmap?.recycle(); floating = null; floatEdit = null; selection = null
+        floating?.bitmap?.recycle(); floating = null; floatEdit = null; selection = null; selBitmap?.recycle(); selBitmap = null
         dropHistory(); current = null; pending = null
         layers.forEach { it.markAllChanged(); it.tiles.values.forEach { t -> t.bitmap.recycle() }; it.tiles.clear() }
     }
@@ -539,7 +631,9 @@ class DrawingState(width: Int, height: Int) {
         c.save()
         c.clipRect(0, 0, width, height)
         val n = TileGrid.SIZE.toFloat()
-        for (l in layers) if (l.visible) {
+        for ((idx, l) in layers.withIndex()) if (l.visible) {
+            val base = if (l.clip) layers.subList(0, idx).lastOrNull { !it.clip } else null
+            if (base != null) { drawClipped(c, l, base); continue }
             layerPaint.alpha = (l.opacity.coerceIn(0f, 1f) * 255f).toInt()
             layerPaint.xfermode = l.blend.xfer
             for ((k, t) in l.tiles) {
@@ -549,6 +643,35 @@ class DrawingState(width: Int, height: Int) {
             floating?.let { f -> if (l.id == floatLayerId) { c.save(); c.concat(f.matrix()); c.drawBitmap(f.bitmap, 0f, 0f, layerPaint); c.restore() } }
         }
         c.restore()
+    }
+
+    private val clipComposite = Paint(Paint.FILTER_BITMAP_FLAG)
+    private val plainPaint = Paint(Paint.FILTER_BITMAP_FLAG)
+    private val maskPaint = Paint(Paint.FILTER_BITMAP_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
+
+    /** A clipped layer: drawn into its own surface, cut to where [base] has paint, then mixed in with its opacity and blend mode. */
+    private fun drawClipped(c: Canvas, l: Layer, base: Layer) {
+        if (base.tiles.isEmpty()) return
+        val n = TileGrid.SIZE.toFloat()
+        val region = Path()
+        for (k in base.tiles.keys) {
+            val x = (TileGrid.tx(k) * TileGrid.SIZE).toFloat(); val y = (TileGrid.ty(k) * TileGrid.SIZE).toFloat()
+            region.addRect(x, y, x + n, y + n, Path.Direction.CW)
+        }
+        clipComposite.alpha = (l.opacity.coerceIn(0f, 1f) * 255f).toInt()
+        clipComposite.xfermode = l.blend.xfer
+        val sc = c.saveLayer(RectF(0f, 0f, width.toFloat(), height.toFloat()), clipComposite)
+        c.clipPath(region)
+        for ((k, t) in l.tiles) {
+            val x = (TileGrid.tx(k) * TileGrid.SIZE).toFloat(); val y = (TileGrid.ty(k) * TileGrid.SIZE).toFloat()
+            if (!c.quickReject(x, y, x + n, y + n)) c.drawBitmap(t.bitmap, x, y, plainPaint)
+        }
+        floating?.let { f -> if (l.id == floatLayerId) { c.save(); c.concat(f.matrix()); c.drawBitmap(f.bitmap, 0f, 0f, plainPaint); c.restore() } }
+        for ((k, t) in base.tiles) {
+            val x = (TileGrid.tx(k) * TileGrid.SIZE).toFloat(); val y = (TileGrid.ty(k) * TileGrid.SIZE).toFloat()
+            c.drawBitmap(t.bitmap, x, y, maskPaint)
+        }
+        c.restoreToCount(sc)
     }
 
     fun flatten(): Bitmap {

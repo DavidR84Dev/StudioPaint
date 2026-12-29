@@ -8,7 +8,7 @@ import android.view.MotionEvent
 import android.view.View
 import app.studiopaint.input.*
 
-enum class SelectMode { RECT, ELLIPSE, LASSO }
+enum class SelectMode { RECT, ELLIPSE, LASSO, WAND }
 
 /**
  * M0 canvas: a Bitmap-backed View. It exists to prove pen input, palm rejection, stabilization,
@@ -45,6 +45,18 @@ class CanvasView(context: Context) : View(context) {
     var showGrid = false
     /** Selection tool: drag to select; with floating pixels, drag to move or use the corner handle to scale and rotate. */
     var selectMode: SelectMode? = null
+    var wandTolerance = 32
+    var wandAllLayers = false
+    /** Gradient tool: drag from the start colour to the end colour (restricted to the selection when there is one). */
+    var gradientMode = false
+    var gradientRadial = false
+    var gradientEnd: Int = Color.WHITE
+    var gradientEndTransparent = false
+    /** When set, a paint-bucket tap fills the region with this paint (a pattern) instead of the flat colour. */
+    var fillPaint: android.graphics.Paint? = null
+    private var gId = -1
+    private var gx0 = 0f; private var gy0 = 0f; private var gx1 = 0f; private var gy1 = 0f
+    private val tint = android.graphics.Paint().apply { colorFilter = android.graphics.PorterDuffColorFilter(Color.argb(110, 0, 120, 255), android.graphics.PorterDuff.Mode.SRC_IN) }
     private var selId = -1
     private var selDrag = 0           // 1 = defining, 2 = moving, 3 = scale/rotate handle
     private var sx0 = 0f; private var sy0 = 0f; private var sx1 = 0f; private var sy1 = 0f
@@ -168,7 +180,7 @@ class CanvasView(context: Context) : View(context) {
             SelectMode.RECT -> selPath.addRect(minOf(sx0, sx1), minOf(sy0, sy1), maxOf(sx0, sx1), maxOf(sy0, sy1), android.graphics.Path.Direction.CW)
             SelectMode.ELLIPSE -> selPath.addOval(minOf(sx0, sx1), minOf(sy0, sy1), maxOf(sx0, sx1), maxOf(sy0, sy1), android.graphics.Path.Direction.CW)
             SelectMode.LASSO -> selPath.addPath(lasso)
-            null -> return null
+            SelectMode.WAND, null -> return null
         }
         return selPath
     }
@@ -183,6 +195,7 @@ class CanvasView(context: Context) : View(context) {
             c.drawPath(p, antsBlack); c.drawPath(p, antsWhite)
         }
         previewSelection()?.let { ants(it) }
+        st.selectionBitmap?.let { bm -> if (st.floating == null) c.drawBitmap(bm, st.selectionBounds.left, st.selectionBounds.top, tint) }
         st.selection?.let { sp ->
             val f = st.floating
             if (f == null) ants(sp)
@@ -264,7 +277,11 @@ class CanvasView(context: Context) : View(context) {
             }
             Phase.UP -> if (e.getPointerId(idx) == selId) {
                 tmp[0] = e.getX(idx); tmp[1] = e.getY(idx); inverse.mapPoints(tmp)
-                if (selDrag == 1) { sx1 = tmp[0]; sy1 = tmp[1]; if (selectMode == SelectMode.LASSO) lasso.lineTo(tmp[0], tmp[1]); finishSelection(st) }
+                if (selDrag == 1) {
+                    sx1 = tmp[0]; sy1 = tmp[1]
+                    if (selectMode == SelectMode.WAND) st.wand(tmp[0].toInt(), tmp[1].toInt(), wandTolerance, wandAllLayers)
+                    else { if (selectMode == SelectMode.LASSO) lasso.lineTo(tmp[0], tmp[1]); finishSelection(st) }
+                }
                 selId = -1; selDrag = 0
                 invalidate(); onChanged?.invoke()
             }
@@ -274,6 +291,18 @@ class CanvasView(context: Context) : View(context) {
     }
 
     private fun shapePoints(k: ShapeKind) = Shapes.path(k, shpX0, shpY0, shpX1, shpY1, shapeKeepRatio)
+
+    private fun drawGradientPreview(c: Canvas) {
+        if (gId == -1) return
+        val sc = scaleOf(matrix).coerceAtLeast(0.01f)
+        guidePaint.color = Color.argb(240, 0, 200, 220); guidePaint.strokeWidth = 2.5f / sc
+        c.drawLine(gx0, gy0, gx1, gy1, guidePaint)
+        if (gradientRadial) c.drawCircle(gx0, gy0, Math.hypot((gx1 - gx0).toDouble(), (gy1 - gy0).toDouble()).toFloat(), guidePaint)
+        guideFill.color = brushColor; c.drawCircle(gx0, gy0, 9f / sc, guideFill)
+        guideFill.color = if (gradientEndTransparent) Color.argb(60, 255, 255, 255) else gradientEnd; c.drawCircle(gx1, gy1, 9f / sc, guideFill)
+        guidePaint.color = Color.WHITE; guidePaint.strokeWidth = 1.5f / sc
+        c.drawCircle(gx0, gy0, 9f / sc, guidePaint); c.drawCircle(gx1, gy1, 9f / sc, guidePaint)
+    }
 
     private fun drawShapePreview(c: Canvas) {
         val k = shapeKind ?: return
@@ -425,6 +454,7 @@ class CanvasView(context: Context) : View(context) {
         c.drawRect(0f, 0f, st.width.toFloat(), st.height.toFloat(), paper)
         st.composite(c)
         drawShapePreview(c)
+        drawGradientPreview(c)
         drawSelection(c, st)
         drawGuides(c, st)
         c.restore()
@@ -480,7 +510,7 @@ class CanvasView(context: Context) : View(context) {
         if (phase == Phase.CANCEL || isCanceledFlag(e)) {
             // Palm or gesture: drop the stroke that was in progress.
             if (activePointerId == -1 || e.getPointerId(idx) == activePointerId || phase == Phase.CANCEL) {
-                st.cancelCurrent(); stabilizer = null; activePointerId = -1; shpId = -1; selId = -1; selDrag = 0; invalidate(); onChanged?.invoke()
+                st.cancelCurrent(); stabilizer = null; activePointerId = -1; shpId = -1; selId = -1; selDrag = 0; gId = -1; invalidate(); onChanged?.invoke()
             }
             return true
         }
@@ -497,6 +527,33 @@ class CanvasView(context: Context) : View(context) {
         }
 
         if (selectMode != null && !fillMode) return handleSelectTouch(e, st, phase, idx)
+
+        if (gradientMode && !fillMode) {
+            when (phase) {
+                Phase.DOWN -> if (gId == -1) {
+                    gId = e.getPointerId(idx)
+                    tmp[0] = e.getX(idx); tmp[1] = e.getY(idx); inverse.mapPoints(tmp)
+                    gx0 = tmp[0]; gy0 = tmp[1]; gx1 = gx0; gy1 = gy0
+                    parent?.requestDisallowInterceptTouchEvent(true); invalidate()
+                }
+                Phase.MOVE -> if (gId != -1) {
+                    val i = e.findPointerIndex(gId)
+                    if (i >= 0) { tmp[0] = e.getX(i); tmp[1] = e.getY(i); inverse.mapPoints(tmp); gx1 = tmp[0]; gy1 = tmp[1]; invalidate() }
+                }
+                Phase.UP -> if (e.getPointerId(idx) == gId) {
+                    tmp[0] = e.getX(idx); tmp[1] = e.getY(idx); inverse.mapPoints(tmp); gx1 = tmp[0]; gy1 = tmp[1]
+                    gId = -1
+                    if (Math.hypot((gx1 - gx0).toDouble(), (gy1 - gy0).toDouble()) >= 6.0) {
+                        val c1 = brushColor or (0xFF shl 24)
+                        val c2 = if (gradientEndTransparent) (c1 and 0x00FFFFFF) else gradientEnd or (0xFF shl 24)
+                        if (st.fillGradient(Fills.gradient(gradientRadial, gx0, gy0, gx1, gy1, c1, c2, brushAlpha))) onChanged?.invoke()
+                    }
+                    invalidate()
+                }
+                else -> {}
+            }
+            return true
+        }
 
         val sk = shapeKind
         if (sk != null && !eraserMode && !fillMode) {
@@ -526,7 +583,9 @@ class CanvasView(context: Context) : View(context) {
             else if (phase == Phase.UP && e.getPointerId(idx) == fillId) {
                 fillId = -1
                 tmp[0] = e.getX(idx); tmp[1] = e.getY(idx); inverse.mapPoints(tmp)
-                if (st.fill(tmp[0].toInt(), tmp[1].toInt(), brushColor)) { invalidate(); onChanged?.invoke() }
+                val fp = fillPaint
+                val done = if (fp != null) st.fillRegionPaint(tmp[0].toInt(), tmp[1].toInt(), fp) else st.fill(tmp[0].toInt(), tmp[1].toInt(), brushColor)
+                if (done) { invalidate(); onChanged?.invoke() }
             }
             return true
         }
@@ -591,7 +650,7 @@ class CanvasView(context: Context) : View(context) {
         val fingers = e.pointerCount >= 2 && e.getToolType(0) == MotionEvent.TOOL_TYPE_FINGER &&
             e.getToolType(1) == MotionEvent.TOOL_TYPE_FINGER
         if (!navigating && fingers && palm.fingerMayNavigate(e.eventTime)) {
-            st.cancelCurrent(); stabilizer = null; activePointerId = -1; shpId = -1; selId = -1; selDrag = 0
+            st.cancelCurrent(); stabilizer = null; activePointerId = -1; shpId = -1; selId = -1; selDrag = 0; gId = -1
             navigating = true; navValid = false; invalidate(); onChanged?.invoke()
         }
         if (!navigating) return false

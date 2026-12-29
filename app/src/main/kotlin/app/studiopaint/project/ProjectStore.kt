@@ -35,7 +35,7 @@ class ProjectStore(ctx: Context) {
 
     class Info(val id: String, val name: String, val mode: String, val updatedAt: Long, val dirty: Boolean, val thumb: Bitmap?)
     class TileSnap(val key: Long, val bitmap: Bitmap?)
-    class LayerSnap(val id: Int, val name: String, val visible: Boolean, val opacity: Float, val blend: String, val alphaLock: Boolean, val lineArt: Boolean, val tiles: List<TileSnap>)
+    class LayerSnap(val id: Int, val name: String, val visible: Boolean, val opacity: Float, val blend: String, val alphaLock: Boolean, val lineArt: Boolean, val clip: Boolean, val tiles: List<TileSnap>)
     class Snapshot(
         val id: String, val name: String, val mode: String, val createdAt: Long,
         val width: Int, val height: Int, val activeIndex: Int, val layers: List<LayerSnap>, val dirty: Boolean,
@@ -58,7 +58,7 @@ class ProjectStore(ctx: Context) {
     fun snapshot(id: String, name: String, mode: String, createdAt: Long, st: DrawingState, dirty: Boolean): Snapshot {
         val (full, haveThumb) = synchronized(sessions) { val s = sessions[id]; Pair(s == null, s?.thumb != null) }
         val layers = st.layers.map { l ->
-            LayerSnap(l.id, l.name, l.visible, l.opacity, l.blend.name, l.alphaLock, l.lineArt, l.takeTiles(full).map { TileSnap(it.first, it.second) })
+            LayerSnap(l.id, l.name, l.visible, l.opacity, l.blend.name, l.alphaLock, l.lineArt, l.clip, l.takeTiles(full).map { TileSnap(it.first, it.second) })
         }
         // the thumbnail is redrawn when leaving the drawing, not on every autosave
         val thumb = if (full || !haveThumb || !dirty) st.thumbnail(320) else null
@@ -109,7 +109,7 @@ class ProjectStore(ctx: Context) {
                 for (k in keys) ta.put(JSONObject().put("x", TileGrid.tx(k)).put("y", TileGrid.ty(k)))
                 arr.put(JSONObject().put("id", l.id).put("name", l.name)
                     .put("visible", l.visible).put("opacity", l.opacity.toDouble())
-                    .put("blend", l.blend).put("alphaLock", l.alphaLock).put("lineArt", l.lineArt).put("tiles", ta))
+                    .put("blend", l.blend).put("alphaLock", l.alphaLock).put("lineArt", l.lineArt).put("clip", l.clip).put("tiles", ta))
             }
             m.put("layers", arr)
             zip.putNextEntry(ZipEntry("manifest.json")); zip.write(m.toString().toByteArray()); zip.closeEntry()
@@ -147,7 +147,7 @@ class ProjectStore(ctx: Context) {
                 val lj = arr.getJSONObject(i)
                 val l = Layer(lj.getInt("id"), lj.getString("name"))
                 l.visible = lj.getBoolean("visible"); l.opacity = lj.getDouble("opacity").toFloat()
-                l.blend = LayerBlend.of(lj.optString("blend", null)); l.alphaLock = lj.optBoolean("alphaLock", false); l.lineArt = lj.optBoolean("lineArt", false)
+                l.blend = LayerBlend.of(lj.optString("blend", null)); l.alphaLock = lj.optBoolean("alphaLock", false); l.lineArt = lj.optBoolean("lineArt", false); l.clip = lj.optBoolean("clip", false)
                 if (format >= 2) {
                     val ta = lj.getJSONArray("tiles")
                     val bytesByKey = HashMap<Long, ByteArray>()
