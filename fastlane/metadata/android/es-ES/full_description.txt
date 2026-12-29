@@ -1,0 +1,22 @@
+StudioPaint es una app de dibujo libre y de código abierto (GPL-3.0-or-later) para tablets Android con lápiz activo. Tiene dos experiencias: <b>Studio</b> para adultos y <b>Creative</b> para niños, con interfaz sencilla y compuerta para adultos.
+
+<b>Dibujo</b>
+• Lápiz sensible a la presión, rechazo de palma, estabilización del trazo, borrador con el extremo del lápiz
+• Pinceles lápiz, tinta, pluma G, marcador, aerógrafo y acuarela; curva de presión editable
+• Capas con modos de fusión, bloqueo alfa y recorte a la capa inferior; lienzos grandes por teselas
+• Regla, simetría, perspectiva, guías de elipse e isométrica, cuadrícula
+
+<b>Selección, color y rellenos</b>
+• Selección rectangular, elíptica, lazo y varita mágica; mover, escalar, rotar, voltear, copiar
+• Rellenos con degradado y trama, círculo cromático con teoría del color y ayuda de sombras, colores recientes, cuentagotas
+• Autoformas, plantillas de estilo y paletas
+
+<b>Manga y diseño</b>
+• Páginas B5, A4 y A5; diseños de viñetas con medianil; tramas; líneas de enfoque y de velocidad
+• Texto y globos de diálogo, pensamiento y grito, texto vertical, varias fuentes
+• Pluma Bézier con curvas editables
+
+<b>Ayudas 3D</b>
+• Maniquí articulado, relieve, exportación a OBJ y glTF, cubo, cilindro, cono y esfera de referencia
+
+Tus dibujos se quedan en tu dispositivo. Sin anuncios ni analíticas. Disponible en 10 idiomas: inglés, español, chino, portugués, francés, alemán, japonés, árabe, hindi y ruso.

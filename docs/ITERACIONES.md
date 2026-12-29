@@ -22,7 +22,7 @@ Aerógrafo y acuarela, editor de curva de presión, modos de fusión, bloqueo al
 - Niños: una plantilla para colorear se abre y se colorea sin salir de la zona del dibujo; el maniquí aparece con poses preestablecidas, sin menús técnicos.
 - Rendimiento: 60 fps sostenidos al dibujar en la Lenovo objetivo; las herramientas 3D se ocultan con un aviso si la GPU no las soporta.
 
-## M3: manga, atuendos y objetos (propuesta, después de M2 y antes de v1.0)
+## M3: manga, atuendos y objetos (CERRADO en la versión 0.25.0)
 Revisión hecha en diciembre de 2026 al ampliar el alcance: la app sirve para diseñar atuendos, diseñar objetos, dibujar manga y hacer diseño libre. No hace falta un motor 3D ni OpenGL: el motor 2D por teselas basta. Lo que falta son cinco piezas, en este orden de valor:
 1. **Selección y transformación**: rectángulo, lazo y varita; mover, escalar, rotar, voltear, copiar, cortar a capa nueva. Lo necesitan los tres usos.
 2. **Máscaras de recorte y relleno con degradado o patrón**: la capa de tela se recorta al contorno de la prenda; tramas y degradados como relleno.
@@ -37,3 +37,13 @@ Documentación completa, metadatos para F-Droid, APK firmado con clave propia, p
 - Adultos: flujo completo de dibujar, exportar y volver a abrir sin pérdida de datos; los proyectos de versiones anteriores se abren.
 - Niños: sin red, sin anuncios, sin enlaces externos accesibles; compuerta para adultos en ajustes y salida.
 - Quedan fuera de alcance: animación y nube. (Manga, atuendos y objetos pasan a M3, antes de v1.0.)
+
+**M3, cierre (diciembre de 2026):** las cinco piezas están hechas (v0.21 a v0.25) y se probaron en la tablet sin fallos: selección y transformación, recorte/degradados/tramas/varita, manga, texto y globos, pluma Bézier con guías de elipse e isométrica y sólidos 3D de referencia. Latencia del lápiz: mediana 7 ms, p95 8 ms.
+
+## Estado de la v1.0 (en curso)
+Hecho en documentación: [manual](MANUAL.md), [política de privacidad](PRIVACIDAD.md), [metadatos F-Droid/Play](FDROID.md) (`fastlane/metadata`), [revisión de accesibilidad y niños](ACCESIBILIDAD-Y-NINOS.md) y el [plan de base de datos y cuentas](BACKEND-PLAN.md) (posterior a la v1.0).
+Pendiente antes de etiquetar 1.0.0:
+- Decidir la variante `foss` sin Google Play Services (bloquea F-Droid y facilita "Familias").
+- Capturas de pantalla para las fichas.
+- Lista de comprobación de accesibilidad en la tablet y endurecer la compuerta para adultos.
+- Salida en AAB para Google Play y publicar la política de privacidad en una URL.

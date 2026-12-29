@@ -1,0 +1,22 @@
+StudioPaint is a free, open-source (GPL-3.0-or-later) drawing app for Android tablets with an active pen. It has two experiences: <b>Studio</b> for adults and <b>Creative</b> for children, with a simple interface and an adult gate.
+
+<b>Drawing</b>
+• Pressure-sensitive pen, palm rejection, stroke stabilisation, pen-end eraser
+• Pencil, ink, G-pen, marker, airbrush and watercolour brushes, editable pressure curve
+• Layers with blend modes, alpha lock, clipping to the layer below; large canvases built from sparse tiles
+• Ruler, symmetry, perspective, ellipse and isometric guides, grid
+
+<b>Selection, colour and fills</b>
+• Rectangle, ellipse, lasso and magic-wand selection; move, scale, rotate, flip, copy
+• Gradient and pattern fills, colour wheel with colour theory and shading helper, recent colours, eyedropper
+• Auto-shapes, style templates and palettes
+
+<b>Manga and design</b>
+• B5, A4 and A5 pages; panel layouts with gutters; screentones; focus and speed lines
+• Text and speech, thought and shout balloons, vertical text, several fonts
+• Bézier pen with editable curves
+
+<b>3D helpers</b>
+• Posable mannequin, relief modelling, export to OBJ and glTF, reference cube, cylinder, cone and sphere
+
+Your drawings stay on your device. No ads, no analytics. Available in 10 languages: English, Spanish, Chinese, Portuguese, French, German, Japanese, Arabic, Hindi and Russian.

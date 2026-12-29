@@ -2,7 +2,7 @@
 
 # StudioPaint
 
-App de dibujo y pintura de código abierto para tablets Android con lápiz activo (probada como objetivo en una tablet Lenovo con Android 15). Licencia **GPL-3.0-or-later**.
+App de dibujo y pintura de código abierto para tablets Android con lápiz activo (probada en una tablet Lenovo con Android 16). Licencia **GPL-3.0-or-later**.
 
 *English: open-source drawing app for Android tablets with an active pen.*
 
@@ -10,19 +10,20 @@ Se inspira en los conceptos de los programas de ilustración profesionales (capa
 
 ## Estado
 
-Versión **0.9.x** (cierre de M1, en pruebas en tablet). La CI compila y pasa las pruebas unitarias en cada cambio. El plan por hitos y los criterios de aceptación están en [`docs/ITERACIONES.md`](docs/ITERACIONES.md).
+Versión **0.25.0**, probada en una tablet Lenovo TB336FU (Android 16). Camino a la v1.0: documentación, metadatos de F-Droid y revisión de accesibilidad y de normas infantiles (ver [`docs/ITERACIONES.md`](docs/ITERACIONES.md)). La CI compila y pasa las pruebas en cada cambio.
 
-Qué hace hoy:
+Qué hace hoy (guía completa en [`docs/MANUAL.md`](docs/MANUAL.md)):
 
-- Dibujo con presión del lápiz, borrador (extremo del lápiz o botón), rechazo de palma y estabilización del trazo.
-- Pinceles (lápiz, tinta, marcador, aerógrafo), tamaño, opacidad, espaciado, paleta y selector de color.
-- Capas (visibilidad, opacidad, orden), deshacer/rehacer por bloques, zoom, desplazamiento y rotación con dos dedos.
-- Lienzos grandes (hasta 4096 × 4096) con capas dispersas por bloques de 256 px: solo se gasta memoria donde hay pintura.
-- Galería con miniaturas, renombrar, borrar, exportar a PNG/JPG (carpeta `Pictures/StudioPaint`), guardado automático y recuperación.
-- Modo Creative con compuerta para adultos (ajustes, cambio de modo, borrar).
-- 10 idiomas: inglés, español, chino, portugués, francés, alemán, japonés, árabe, hindi y ruso.
-- Inicio de sesión opcional con Google (solo identidad; los dibujos nunca salen de la tablet). Ver [`docs/GOOGLE-SIGNIN-SETUP.md`](docs/GOOGLE-SIGNIN-SETUP.md).
-- Diagnóstico de latencia del lápiz en Ajustes, con botón para compartirlo.
+- **Dibujo:** lápiz con presión, rechazo de palma, estabilización, pinceles (lápiz, tinta, pluma G, marcador, aerógrafo, acuarela), curva de presión, capas con fusión, bloqueo alfa y recorte, lienzos de hasta 4096 × 4096 por teselas.
+- **Guías:** regla, simetría, perspectiva, elipse, isométrica, cuadrícula.
+- **Selección y relleno:** rectángulo, elipse, lazo y varita; mover, escalar, rotar; degradados, tramas, rueda cromática con teoría del color, cuentagotas.
+- **Manga y diseño:** páginas B5/A4/A5, viñetas, tonos, líneas de enfoque y velocidad, texto y globos, pluma Bézier, autoformas, plantillas de estilo.
+- **3D:** maniquí articulado, relieve, sólidos de referencia, exportación OBJ y glTF.
+- **Galería** con miniaturas, guardado automático, exportar PNG/JPG y compartir.
+- **Modo Creative** con compuerta para adultos; **10 idiomas**.
+- Inicio de sesión opcional con Google (solo identidad; nada sale de la tablet). Ver [`docs/PRIVACIDAD.md`](docs/PRIVACIDAD.md).
+
+Documentación: [manual](docs/MANUAL.md) · [privacidad](docs/PRIVACIDAD.md) · [plan de base de datos y cuentas](docs/BACKEND-PLAN.md) · [F-Droid y Google Play](docs/FDROID.md) · [accesibilidad y niños](docs/ACCESIBILIDAD-Y-NINOS.md) · [firma de release](docs/FIRMA-RELEASE.md).
 
 ## Instalar (usuario)
 
