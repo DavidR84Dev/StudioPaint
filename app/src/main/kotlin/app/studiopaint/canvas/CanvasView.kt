@@ -483,6 +483,9 @@ class CanvasView(context: Context) : View(context) {
         }
     }
 
+    /** The page point at the middle of the view. */
+    fun viewCentreDoc(): FloatArray { val p = floatArrayOf(width / 2f, height / 2f); inverse.mapPoints(p); return p }
+
     /** Back to 100 percent, no rotation, document at the top-left corner. */
     fun resetView() { matrix.reset(); matrix.invert(inverse); invalidate() }
 

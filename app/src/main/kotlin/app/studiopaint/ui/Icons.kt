@@ -24,7 +24,7 @@ enum class Ic {
     PENCIL, INK, MARKER, AIRBRUSH, WATERCOLOR, ERASER, FILL, PICKER,
     BACK, EXPORT, MODE, UNDO, REDO, FIT, CLEAR, LAYERS, GUIDES, CURVE, CALIB, CUBE, MOUNTAIN,
     ADD, UP, DOWN, LEFT, RIGHT, EYE, GRID, PALETTE, STYLE, SYMMETRY, PERSPECTIVE, RULER, SLIDERS, PERSON, SHAPES,
-    TOPBAR, SIDEBAR, TOOLS, SEL_RECT, SEL_ELLIPSE, SEL_LASSO, COPY, CHECK, CLOSE, FLIP_V, MOVE, WAND, GRADIENT, PATTERN, CLIP, GPEN, FOCUS, SPEED, PANELS,
+    TOPBAR, SIDEBAR, TOOLS, SEL_RECT, SEL_ELLIPSE, SEL_LASSO, COPY, CHECK, CLOSE, FLIP_V, MOVE, WAND, GRADIENT, PATTERN, CLIP, GPEN, FOCUS, SPEED, PANELS, TEXT, BUBBLE,
 }
 
 @Composable
@@ -136,6 +136,9 @@ private fun DrawScope.drawIc(ic: Ic, color: Color) {
         }
         Ic.SPEED -> { g.line(3f, 6f, 17f, 6f); g.line(7f, 10f, 21f, 10f); g.line(3f, 14f, 15f, 14f); g.line(8f, 18f, 20f, 18f) }
         Ic.PANELS -> { g.rect(3f, 3f, 11f, 11f); g.rect(13f, 3f, 21f, 21f); g.rect(3f, 13f, 11f, 21f) }
+        Ic.TEXT -> { g.line(5f, 6f, 19f, 6f); g.line(12f, 6f, 12f, 19f); g.line(9f, 19f, 15f, 19f) }
+        Ic.BUBBLE -> g.curve { s -> moveTo(12 * s, 4 * s); cubicTo(18 * s, 4 * s, 21 * s, 8 * s, 21 * s, 11 * s); cubicTo(21 * s, 15 * s, 17 * s, 18 * s, 12 * s, 18 * s)
+            lineTo(7 * s, 21 * s); lineTo(8 * s, 17 * s); cubicTo(5 * s, 16 * s, 3 * s, 14 * s, 3 * s, 11 * s); cubicTo(3 * s, 8 * s, 6 * s, 4 * s, 12 * s, 4 * s); close() }
         Ic.TOOLS -> { g.poly(4f, 20f, 5f, 15f, 16f, 4f, 20f, 8f, 9f, 19f); g.line(13f, 7f, 17f, 11f) }
     }
 }

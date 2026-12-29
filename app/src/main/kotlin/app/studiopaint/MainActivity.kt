@@ -193,6 +193,8 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
     var panelMargin by remember { mutableFloatStateOf(80f) }
     var panelBorder by remember { mutableFloatStateOf(6f) }
     var secManga by rememberSaveable { mutableStateOf(false) }
+    var secText by rememberSaveable { mutableStateOf(false) }
+    var showText by remember { mutableStateOf(false) }
     var gradRadial by remember { mutableStateOf(false) }
     var color2 by remember { mutableIntStateOf(0xFFFFFFFF.toInt()) }
     var gradTransparent by remember { mutableStateOf(false) }
@@ -462,6 +464,10 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
                 androidx.compose.material3.Slider(value = fxWidth, onValueChange = { fxWidth = it }, valueRange = 3f..40f)
                 if (lineFx != 0) Text(stringResource(if (lineFx == 1) R.string.fx_hint_focus else R.string.fx_hint_speed), color = c.textMuted, fontSize = 12.sp)
             }
+            if (!kids) PanelSection(stringResource(R.string.sec_text), Ic.BUBBLE, secText, { secText = !secText }) {
+                IconTextButton(Ic.BUBBLE, stringResource(R.string.text_new), d.minTarget) { showText = true }
+                Text(stringResource(R.string.text_section_hint), color = c.textMuted, fontSize = 12.sp)
+            }
             PanelSection(stringResource(R.string.sec_shapes), Ic.SHAPES, secShapes, { secShapes = !secShapes }) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     val shown = if (kids) listOf(ShapeKind.LINE, ShapeKind.RECT, ShapeKind.ELLIPSE, ShapeKind.TRIANGLE, ShapeKind.STAR, ShapeKind.HEART) else ShapeKind.values().toList()
@@ -602,6 +608,14 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
     }
     }
 
+    if (showText) TextDialog(color, { bmp, newLayer ->
+        view.state?.let { st ->
+            val ctr = view.viewCentreDoc()
+            st.floatBitmap(bmp, ctr[0], ctr[1], newLayer)
+            selMode = SelectMode.RECT; shape = null; eraser = false; fill = false; pick = false; gradient = false; lineFx = 0
+            view.invalidate(); version++
+        }
+    }) { showText = false }
     if (showMannequin) MannequinDialog(kids, { render ->
         view.state?.let { st ->
             val bmp = render(st.width, st.height)

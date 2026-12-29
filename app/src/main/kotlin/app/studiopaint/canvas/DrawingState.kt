@@ -539,6 +539,18 @@ class DrawingState(width: Int, height: Int) {
         return true
     }
 
+    /** Starts floating a ready-made image (text, balloon) centred at (cx, cy); with [newLayer] it goes on a layer of its own. */
+    fun floatBitmap(bmp: Bitmap, cx: Float, cy: Float, newLayer: Boolean) {
+        commitFloat()
+        if (newLayer) addLayer()
+        val l = active
+        selBitmap?.recycle(); selBitmap = null
+        val f = Floating(bmp, cx, cy, cx - bmp.width / 2f, cy - bmp.height / 2f)
+        floating = f; floatEdit = Edit(l.id); floatLayerId = l.id
+        val p = Path(); p.addRect(f.originX, f.originY, f.originX + bmp.width, f.originY + bmp.height, Path.Direction.CW)
+        selection = p; selectionBounds.set(f.originX, f.originY, f.originX + bmp.width, f.originY + bmp.height)
+    }
+
     /** Puts the floating pixels down where they are (one undo step covering the hole and the paste). */
     fun commitFloat() {
         val f = floating ?: return

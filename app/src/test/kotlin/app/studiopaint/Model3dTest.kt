@@ -223,3 +223,35 @@ class MangaTest {
         assertNull(app.studiopaint.canvas.PageSizes.of(2048))
     }
 }
+
+class BubbleTest {
+    private fun inside(x: Float, y: Float, cx: Float, cy: Float, rx: Float, ry: Float) = ((x - cx) / rx).let { it * it } + ((y - cy) / ry).let { it * it }
+    @Test fun tailStartsOnTheBubbleAndEndsOutsideInTheRightQuadrant() {
+        for (d in app.studiopaint.canvas.TailDir.values()) {
+            val t = app.studiopaint.canvas.BubbleGeometry.tail(d, 100f, 80f, 60f, 40f)
+            if (d == app.studiopaint.canvas.TailDir.NONE) { assertNull(t); continue }
+            t!!
+            assertEquals(1f, inside(t[0], t[1], 100f, 80f, 60f, 40f), 0.01f); assertEquals(1f, inside(t[4], t[5], 100f, 80f, 60f, 40f), 0.01f)
+            assertTrue(inside(t[2], t[3], 100f, 80f, 60f, 40f) > 1.3f)
+        }
+        val bl = app.studiopaint.canvas.BubbleGeometry.tail(app.studiopaint.canvas.TailDir.BL, 0f, 0f, 50f, 50f)!!
+        assertTrue(bl[2] < 0f && bl[3] > 0f)      // bottom-left: x negative, y down
+        val tr = app.studiopaint.canvas.BubbleGeometry.tail(app.studiopaint.canvas.TailDir.TR, 0f, 0f, 50f, 50f)!!
+        assertTrue(tr[2] > 0f && tr[3] < 0f)
+    }
+    @Test fun burstAlternatesOuterAndInnerVertices() {
+        val b = app.studiopaint.canvas.BubbleGeometry.burst(0f, 0f, 100f, 100f, 16, 3L)
+        assertEquals(64, b.size)
+        for (i in 0 until 32) { val r = Math.hypot(b[i * 2].toDouble(), b[i * 2 + 1].toDouble()); if (i % 2 == 0) assertTrue(r > 110) else assertTrue(r < 105) }
+    }
+    @Test fun cloudCirclesSitOnTheEllipse() {
+        val c = app.studiopaint.canvas.BubbleGeometry.cloud(0f, 0f, 120f, 80f)
+        assertTrue(c.size in 10..28)
+        assertTrue(c.all { val d = inside(it[0], it[1], 0f, 0f, 120f, 80f); d in 0.5f..1.05f && it[2] > 4f })
+    }
+    @Test fun thoughtDotsShrinkAwayFromTheBubble() {
+        val d = app.studiopaint.canvas.BubbleGeometry.thoughtDots(app.studiopaint.canvas.TailDir.BR, 0f, 0f, 100f, 60f)
+        assertEquals(3, d.size); assertTrue(d[0][2] > d[1][2] && d[1][2] > d[2][2]); assertTrue(d[2][0] > d[0][0])
+        assertTrue(app.studiopaint.canvas.BubbleGeometry.thoughtDots(app.studiopaint.canvas.TailDir.NONE, 0f, 0f, 1f, 1f).isEmpty())
+    }
+}
