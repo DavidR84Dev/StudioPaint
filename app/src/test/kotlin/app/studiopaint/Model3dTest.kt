@@ -255,3 +255,48 @@ class BubbleTest {
         assertTrue(app.studiopaint.canvas.BubbleGeometry.thoughtDots(app.studiopaint.canvas.TailDir.NONE, 0f, 0f, 1f, 1f).isEmpty())
     }
 }
+
+class PenGuidesTest {
+    @Test fun straightPathHasOnlyItsAnchorsAndClosedPathReturnsToStart() {
+        val p = app.studiopaint.canvas.BezierPath()
+        p.pts += app.studiopaint.canvas.Anchor(0f, 0f); p.pts += app.studiopaint.canvas.Anchor(100f, 0f)
+        assertEquals(4, p.flatten().size)
+        p.pts += app.studiopaint.canvas.Anchor(50f, 80f); p.closed = true
+        val f = p.flatten(); assertEquals(8, f.size); assertEquals(f[0], f[6], 0f); assertEquals(f[1], f[7], 0f)
+    }
+    @Test fun curvedSegmentPassesThroughTheCubicMidpoint() {
+        val p = app.studiopaint.canvas.BezierPath()
+        p.pts += app.studiopaint.canvas.Anchor(0f, 0f, outDx = 0f, outDy = 100f)
+        p.pts += app.studiopaint.canvas.Anchor(100f, 0f, inDx = 0f, inDy = 100f)
+        val f = p.flatten()
+        assertEquals(0f, f[0], 0f); assertEquals(100f, f[f.size - 2], 0.001f); assertEquals(0f, f[f.size - 1], 0.001f)
+        assertTrue((0 until f.size / 2).any { Math.abs(f[it * 2] - 50f) < 0.01f && Math.abs(f[it * 2 + 1] - 75f) < 0.01f })
+    }
+    @Test fun ellipseProjectionReturnsPointsOnTheCurve() {
+        val g = app.studiopaint.canvas.EllipseGuide(100f, 100f, 80f, 40f, 0f); val o = FloatArray(2)
+        g.project(300f, 100f, o); assertEquals(180f, o[0], 0.05f); assertEquals(100f, o[1], 0.05f)
+        g.project(100f, 10f, o); assertEquals(100f, o[0], 0.05f); assertEquals(60f, o[1], 0.05f)
+        g.project(100f + 80f * 0.6f, 100f + 40f * 0.8f, o)       // a point already on the ellipse
+        assertEquals(148f, o[0], 0.1f); assertEquals(132f, o[1], 0.1f)
+        val circle = app.studiopaint.canvas.EllipseGuide(0f, 0f, 50f, 50f, 0.7f)
+        circle.project(0f, 200f, o); assertEquals(0f, o[0], 0.05f); assertEquals(50f, o[1], 0.05f)
+    }
+    @Test fun rotatedEllipseKeepsItsLongAxisAlongTheRotation() {
+        val g = app.studiopaint.canvas.EllipseGuide(0f, 0f, 100f, 20f, (Math.PI / 2).toFloat()); val o = FloatArray(2)
+        g.project(0f, 500f, o); assertEquals(0f, o[0], 0.1f); assertEquals(100f, o[1], 0.1f)
+    }
+    @Test fun isoAxisPicksTheClosestOfThree() {
+        assertEquals(0, app.studiopaint.canvas.Iso.pickAxis(0.5f, 10f)); assertEquals(1, app.studiopaint.canvas.Iso.pickAxis(10f, -5.5f))
+        assertEquals(2, app.studiopaint.canvas.Iso.pickAxis(10f, 6f)); assertEquals(2, app.studiopaint.canvas.Iso.pickAxis(-10f, -6f))
+    }
+    @Test fun primitivesAreWellFormedAndNormalsStayUnit() {
+        val meshes = listOf(Mesh().also { it.box(1f, 1f, 1f) }, Mesh().also { it.cylinder(0.5f, 1f) }, Mesh().also { it.cone(0.5f, 1f) }, Mesh().also { it.sphere(Vec(0f, 0f, 0f), 0.5f, 24, 14) })
+        for (m in meshes) {
+            assertTrue(m.triangleCount > 10); assertTrue(m.indices.all { it in 0 until m.vertexCount })
+            val s = m.scaled(2f, 0.5f, 1f)
+            assertEquals(m.vertexCount, s.vertexCount)
+            for (i in 0 until s.vertexCount) assertEquals(1.0, Math.sqrt((s.normals[i * 3] * s.normals[i * 3] + s.normals[i * 3 + 1] * s.normals[i * 3 + 1] + s.normals[i * 3 + 2] * s.normals[i * 3 + 2]).toDouble()), 0.001)
+        }
+        assertEquals(24, meshes[0].vertexCount); assertEquals(12, meshes[0].triangleCount)
+    }
+}

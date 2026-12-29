@@ -95,7 +95,116 @@ class CanvasView(context: Context) : View(context) {
         ruler = Ruler(tmp[0] - half, tmp[1], tmp[0] + half, tmp[1]); invalidate()
     }
 
+    // ---- ellipse and isometric guides ----
+    var ellipse: EllipseGuide? = null
+        private set
+    var isoOn = false
+        set(v) { field = v; invalidate() }
+
+    fun setEllipse(on: Boolean) {
+        if (!on) { ellipse = null; invalidate(); return }
+        if (ellipse != null) return
+        tmp[0] = width / 2f; tmp[1] = height / 2f; inverse.mapPoints(tmp)
+        val sc = scaleOf(matrix).coerceAtLeast(0.01f)
+        ellipse = EllipseGuide(tmp[0], tmp[1], 220f / sc, 130f / sc, 0f); invalidate()
+    }
+
+    private fun snapIso(p: StrokePoint): StrokePoint {
+        if (!pHave) { pSx = p.x; pSy = p.y; pHave = true; return p }
+        val dx = p.x - pSx; val dy = p.y - pSy
+        if (pIdx < 0 && Math.hypot(dx.toDouble(), dy.toDouble()) >= 14f / scaleOf(matrix).coerceAtLeast(0.01f)) pIdx = Iso.pickAxis(dx, dy)
+        val a = Iso.axis(if (pIdx >= 0) pIdx else Iso.pickAxis(dx, dy))
+        val t = dx * a[0] + dy * a[1]
+        return p.copy(x = pSx + a[0] * t, y = pSy + a[1] * t)
+    }
+
+    // ---- pen (Bezier) tool ----
+    val pen = BezierPath()
+    var penMode = false
+    private var penId = -1
+    private var penDragging = false
+
+    fun penUndo() { if (pen.pts.isNotEmpty()) pen.pts.removeAt(pen.pts.size - 1); if (pen.pts.size < 3) pen.closed = false; invalidate() }
+    fun penClear() { pen.pts.clear(); pen.closed = false; invalidate() }
+    fun penClose() { if (pen.pts.size >= 3) { pen.closed = true; invalidate() } }
+
+    /** Paints the path with the current brush; true if something was drawn. */
+    fun penStroke(): Boolean {
+        val st = state ?: return false
+        val f = pen.flatten(); if (f.size < 4) return false
+        if (symCx.isNaN()) { symCx = st.width / 2f; symCy = st.height / 2f }
+        st.symmetry = Symmetry(symKind, symSegments, symCx, symCy)
+        var t = android.os.SystemClock.uptimeMillis()
+        st.begin(brushColor, brushSize, eraserMode, brushKind, brushAlpha, StrokePoint(f[0], f[1], 1f, 0f, t), brushSpacing)
+        var i = 2
+        while (i < f.size) { t += 8; st.extend(StrokePoint(f[i], f[i + 1], 1f, 0f, t)); i += 2 }
+        st.commit(); invalidate(); onChanged?.invoke()
+        return true
+    }
+
+    /** Fills the closed shape of the path with the current colour. */
+    fun penFill(): Boolean {
+        val st = state ?: return false
+        if (pen.pts.size < 3) return false
+        val f = pen.flatten()
+        val done = st.fillPolygons(listOf(f), brushColor, brushAlpha)
+        if (done) { invalidate(); onChanged?.invoke() }
+        return done
+    }
+
+    private fun handlePenTouch(e: MotionEvent, phase: Phase, idx: Int): Boolean {
+        val sc = scaleOf(matrix).coerceAtLeast(0.01f)
+        when (phase) {
+            Phase.DOWN -> if (penId == -1) {
+                penId = e.getPointerId(idx)
+                tmp[0] = e.getX(idx); tmp[1] = e.getY(idx); inverse.mapPoints(tmp)
+                if (pen.closed) { pen.closed = false }
+                val first = pen.pts.firstOrNull()
+                if (first != null && pen.pts.size >= 3 && Math.hypot((tmp[0] - first.x).toDouble(), (tmp[1] - first.y).toDouble()) < 24f / sc) { pen.closed = true; penId = -1; invalidate(); return true }
+                pen.pts += Anchor(tmp[0], tmp[1]); penDragging = true
+                parent?.requestDisallowInterceptTouchEvent(true); invalidate()
+            }
+            Phase.MOVE -> if (penId != -1 && penDragging) {
+                val i = e.findPointerIndex(penId)
+                if (i >= 0) {
+                    tmp[0] = e.getX(i); tmp[1] = e.getY(i); inverse.mapPoints(tmp)
+                    val a = pen.pts.last(); val dx = tmp[0] - a.x; val dy = tmp[1] - a.y
+                    if (Math.hypot(dx.toDouble(), dy.toDouble()) > 6f / sc) { a.outDx = dx; a.outDy = dy; a.inDx = -dx; a.inDy = -dy }
+                    invalidate()
+                }
+            }
+            Phase.UP -> if (e.getPointerId(idx) == penId) { penId = -1; penDragging = false; invalidate() }
+            else -> {}
+        }
+        return true
+    }
+
+    private fun drawPen(c: Canvas) {
+        if (!penMode && pen.pts.isEmpty()) return
+        val sc = scaleOf(matrix).coerceAtLeast(0.01f)
+        val f = pen.flatten()
+        if (f.size >= 4) {
+            shapePath.rewind(); shapePath.moveTo(f[0], f[1]); var i = 2
+            while (i < f.size) { shapePath.lineTo(f[i], f[i + 1]); i += 2 }
+            if (pen.closed) shapePath.close()
+            guidePaint.color = Color.argb(230, 255, 90, 120); guidePaint.strokeWidth = 2.5f / sc
+            c.drawPath(shapePath, guidePaint)
+        }
+        for (a in pen.pts) {
+            if (a.hasOut || a.hasIn) {
+                guidePaint.color = Color.argb(200, 0, 120, 255); guidePaint.strokeWidth = 1.5f / sc
+                c.drawLine(a.x + a.inDx, a.y + a.inDy, a.x + a.outDx, a.y + a.outDy, guidePaint)
+                guideFill.color = Color.argb(230, 0, 120, 255)
+                c.drawCircle(a.x + a.outDx, a.y + a.outDy, 7f / sc, guideFill); c.drawCircle(a.x + a.inDx, a.y + a.inDy, 7f / sc, guideFill)
+            }
+            guideFill.color = Color.WHITE; c.drawCircle(a.x, a.y, 11f / sc, guideFill)
+            guidePaint.color = Color.argb(255, 255, 90, 120); guidePaint.strokeWidth = 2.5f / sc; c.drawCircle(a.x, a.y, 11f / sc, guidePaint)
+        }
+    }
+
     private fun snap(p: StrokePoint): StrokePoint {
+        ellipse?.let { it.project(p.x, p.y, snapTmp); return p.copy(x = snapTmp[0], y = snapTmp[1]) }
+        if (isoOn) return snapIso(p)
         val r = ruler ?: return persp?.let { snapPersp(it, p) } ?: p
         r.project(p.x, p.y, snapTmp)
         return p.copy(x = snapTmp[0], y = snapTmp[1])
@@ -146,12 +255,21 @@ class CanvasView(context: Context) : View(context) {
             l += Handle(r.bx, r.by) { x, y -> r.bx = x; r.by = y }
         }
         persp?.points?.filter { !it.infinite }?.forEach { v -> l += Handle(v.x, v.y) { x, y -> v.x = x; v.y = y } }
+        ellipse?.let { g ->
+            val ca = Math.cos(g.rot.toDouble()).toFloat(); val sa = Math.sin(g.rot.toDouble()).toFloat()
+            l += Handle(g.cx, g.cy) { x, y -> g.cx = x; g.cy = y }
+            l += Handle(g.cx + g.rx * ca, g.cy + g.rx * sa) { x, y ->
+                g.rx = Math.hypot((x - g.cx).toDouble(), (y - g.cy).toDouble()).toFloat().coerceAtLeast(20f)
+                g.rot = Math.atan2((y - g.cy).toDouble(), (x - g.cx).toDouble()).toFloat()
+            }
+            l += Handle(g.cx - g.ry * sa, g.cy + g.ry * ca) { x, y -> g.ry = Math.hypot((x - g.cx).toDouble(), (y - g.cy).toDouble()).toFloat().coerceAtLeast(20f) }
+        }
         return l
     }
 
     /** A finger drag on a ruler end or a vanishing point moves it; returns true when the event was used. */
     private fun handleRulerTouch(e: MotionEvent): Boolean {
-        if (ruler == null && persp == null) return false
+        if (ruler == null && persp == null && ellipse == null) return false
         val hs = handles()
         if (grab < 0) {
             if (e.actionMasked != MotionEvent.ACTION_DOWN || e.getToolType(0) != MotionEvent.TOOL_TYPE_FINGER) return false
@@ -418,6 +536,26 @@ class CanvasView(context: Context) : View(context) {
                 c.drawLine(g.points[0].x, g.points[0].y, g.points[1].x, g.points[1].y, guidePaint)
             }
         }
+        if (isoOn) {
+            guidePaint.color = Color.argb(70, 0, 160, 120); guidePaint.strokeWidth = 1.5f / sc
+            val step = 120f
+            var x = 0f; while (x <= w) { c.drawLine(x, 0f, x, h, guidePaint); x += step }
+            for (i in 1..2) {
+                val ax = Iso.axis(i); val slope = ax[1] / ax[0]; val reach = Math.abs(slope) * w
+                var k = -reach; while (k <= h + reach) { c.drawLine(0f, k, w, k + slope * w, guidePaint); k += step * 1.1547f }
+            }
+        }
+        ellipse?.let { g ->
+            guidePaint.color = Color.argb(230, 230, 60, 150); guidePaint.strokeWidth = 2.5f / sc
+            c.save(); c.rotate(Math.toDegrees(g.rot.toDouble()).toFloat(), g.cx, g.cy)
+            c.drawOval(g.cx - g.rx, g.cy - g.ry, g.cx + g.rx, g.cy + g.ry, guidePaint)
+            guidePaint.strokeWidth = 1.2f / sc
+            c.drawLine(g.cx - g.rx, g.cy, g.cx + g.rx, g.cy, guidePaint); c.drawLine(g.cx, g.cy - g.ry, g.cx, g.cy + g.ry, guidePaint)
+            c.restore()
+            guideFill.color = Color.argb(230, 230, 60, 150)
+            val ca = Math.cos(g.rot.toDouble()).toFloat(); val sa = Math.sin(g.rot.toDouble()).toFloat()
+            c.drawCircle(g.cx, g.cy, 14f / sc, guideFill); c.drawCircle(g.cx + g.rx * ca, g.cy + g.rx * sa, 14f / sc, guideFill); c.drawCircle(g.cx - g.ry * sa, g.cy + g.ry * ca, 14f / sc, guideFill)
+        }
         ruler?.let { r ->
             guidePaint.strokeWidth = 2f / sc
             guidePaint.color = Color.argb(220, 255, 140, 0)
@@ -475,6 +613,7 @@ class CanvasView(context: Context) : View(context) {
         drawGradientPreview(c)
         drawSelection(c, st)
         drawGuides(c, st)
+        drawPen(c)
         c.restore()
         if (lastMoveTime != 0L) {   // pen event -> end of our drawing, a software-side latency figure
             val ms = android.os.SystemClock.uptimeMillis() - lastMoveTime
@@ -531,7 +670,7 @@ class CanvasView(context: Context) : View(context) {
         if (phase == Phase.CANCEL || isCanceledFlag(e)) {
             // Palm or gesture: drop the stroke that was in progress.
             if (activePointerId == -1 || e.getPointerId(idx) == activePointerId || phase == Phase.CANCEL) {
-                st.cancelCurrent(); stabilizer = null; activePointerId = -1; shpId = -1; selId = -1; selDrag = 0; gId = -1; invalidate(); onChanged?.invoke()
+                st.cancelCurrent(); stabilizer = null; activePointerId = -1; shpId = -1; selId = -1; selDrag = 0; gId = -1; penId = -1; penDragging = false; invalidate(); onChanged?.invoke()
             }
             return true
         }
@@ -548,6 +687,7 @@ class CanvasView(context: Context) : View(context) {
         }
 
         if (selectMode != null && !fillMode) return handleSelectTouch(e, st, phase, idx)
+        if (penMode && !fillMode) return handlePenTouch(e, phase, idx)
 
         if ((gradientMode || lineFx != 0) && !fillMode) {
             when (phase) {

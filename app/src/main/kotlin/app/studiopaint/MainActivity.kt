@@ -195,6 +195,11 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
     var secManga by rememberSaveable { mutableStateOf(false) }
     var secText by rememberSaveable { mutableStateOf(false) }
     var showText by remember { mutableStateOf(false) }
+    var showSolids by remember { mutableStateOf(false) }
+    var penOn by remember { mutableStateOf(false) }
+    var ellipseOn by remember { mutableStateOf(false) }
+    var isoOn by remember { mutableStateOf(false) }
+    var secPen by rememberSaveable { mutableStateOf(false) }
     var gradRadial by remember { mutableStateOf(false) }
     var color2 by remember { mutableIntStateOf(0xFFFFFFFF.toInt()) }
     var gradTransparent by remember { mutableStateOf(false) }
@@ -276,6 +281,8 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
     view.fillPaint = if (fillPattern && !kids) patternPaint else null
     view.gradientMode = gradient && !pick && selMode == null && !kids
     view.lineFx = if (kids || pick || selMode != null || gradient) 0 else lineFx
+    view.penMode = !kids && penOn && shape == null && !pick
+    view.isoOn = isoOn
     view.fxCount = fxCount.toInt(); view.fxWidth = fxWidth
     view.gradientRadial = gradRadial; view.gradientEnd = color2; view.gradientEndTransparent = gradTransparent
     view.wandTolerance = wandTol.toInt(); view.wandAllLayers = wandAll
@@ -468,6 +475,21 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
                 IconTextButton(Ic.BUBBLE, stringResource(R.string.text_new), d.minTarget) { showText = true }
                 Text(stringResource(R.string.text_section_hint), color = c.textMuted, fontSize = 12.sp)
             }
+            if (!kids) PanelSection(stringResource(R.string.sec_pen), Ic.INK, secPen, { secPen = !secPen }) {
+                ToolTile(stringResource(R.string.pen_tool), penOn, tileW, { penOn = !penOn; if (penOn) { selMode = null; gradient = false; lineFx = 0 } }) { SpIcon(Ic.INK) }
+                if (penOn) {
+                    Text(stringResource(R.string.pen_hint), color = c.textMuted, fontSize = 12.sp)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        OutlinedButton({ view.penUndo(); version++ }, Modifier.heightIn(min = d.minTarget)) { Text(stringResource(R.string.pen_undo)) }
+                        OutlinedButton({ view.penClose(); version++ }, Modifier.heightIn(min = d.minTarget)) { Text(stringResource(R.string.pen_close)) }
+                        OutlinedButton({ view.penClear(); version++ }, Modifier.heightIn(min = d.minTarget)) { Text(stringResource(R.string.pen_clear)) }
+                    }
+                    IconTextButton(Ic.INK, stringResource(R.string.pen_stroke), d.minTarget) { if (view.penStroke()) { view.penClear(); version++ } }
+                    IconTextButton(Ic.FILL, stringResource(R.string.pen_fill), d.minTarget) { if (view.penFill()) { view.penClear(); version++ } }
+                }
+                IconTextButton(Ic.CUBE, stringResource(R.string.solids_open), d.minTarget) { showSolids = true }
+                Text(stringResource(R.string.solids_section_hint), color = c.textMuted, fontSize = 12.sp)
+            }
             PanelSection(stringResource(R.string.sec_shapes), Ic.SHAPES, secShapes, { secShapes = !secShapes }) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     val shown = if (kids) listOf(ShapeKind.LINE, ShapeKind.RECT, ShapeKind.ELLIPSE, ShapeKind.TRIANGLE, ShapeKind.STAR, ShapeKind.HEART) else ShapeKind.values().toList()
@@ -535,6 +557,16 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
                     androidx.compose.material3.Checkbox(checked = rulerOn, onCheckedChange = { rulerOn = it; view.setRuler(it) })
                     SpIcon(Ic.RULER, size = 18.dp, tint = c.textMuted); Spacer(Modifier.width(6.dp))
                     Text(stringResource(R.string.ruler), color = c.text)
+                }
+                if (!kids) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        androidx.compose.material3.Checkbox(checked = ellipseOn, onCheckedChange = { ellipseOn = it; view.setEllipse(it) })
+                        Text(stringResource(R.string.guide_ellipse), color = c.text)
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        androidx.compose.material3.Checkbox(checked = isoOn, onCheckedChange = { isoOn = it })
+                        Text(stringResource(R.string.guide_iso), color = c.text)
+                    }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     androidx.compose.material3.Checkbox(checked = gridOn, onCheckedChange = { gridOn = it })
@@ -616,6 +648,14 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
             view.invalidate(); version++
         }
     }) { showText = false }
+    if (showSolids) SolidsDialog({ bmp ->
+        view.state?.let { st ->
+            val ctr = view.viewCentreDoc()
+            st.floatBitmap(bmp, ctr[0], ctr[1], true)
+            selMode = SelectMode.RECT; shape = null; eraser = false; fill = false; pick = false; gradient = false; lineFx = 0; penOn = false
+            view.invalidate(); version++
+        }
+    }) { showSolids = false }
     if (showMannequin) MannequinDialog(kids, { render ->
         view.state?.let { st ->
             val bmp = render(st.width, st.height)
