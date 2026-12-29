@@ -24,7 +24,7 @@ enum class Ic {
     PENCIL, INK, MARKER, AIRBRUSH, WATERCOLOR, ERASER, FILL, PICKER,
     BACK, EXPORT, MODE, UNDO, REDO, FIT, CLEAR, LAYERS, GUIDES, CURVE, CALIB, CUBE, MOUNTAIN,
     ADD, UP, DOWN, LEFT, RIGHT, EYE, GRID, PALETTE, STYLE, SYMMETRY, PERSPECTIVE, RULER, SLIDERS, PERSON, SHAPES,
-    TOPBAR, SIDEBAR, TOOLS, SEL_RECT, SEL_ELLIPSE, SEL_LASSO, COPY, CHECK, CLOSE, FLIP_V, MOVE, WAND, GRADIENT, PATTERN, CLIP,
+    TOPBAR, SIDEBAR, TOOLS, SEL_RECT, SEL_ELLIPSE, SEL_LASSO, COPY, CHECK, CLOSE, FLIP_V, MOVE, WAND, GRADIENT, PATTERN, CLIP, GPEN, FOCUS, SPEED, PANELS,
 }
 
 @Composable
@@ -41,6 +41,15 @@ fun SpShapeIcon(kind: ShapeKind, modifier: Modifier = Modifier, size: Dp = 22.dp
         var i = 0
         while (i < pts.size) { if (i == 0) p.moveTo(pts[i] * s, pts[i + 1] * s) else p.lineTo(pts[i] * s, pts[i + 1] * s); i += 2 }
         drawPath(p, tint, style = Stroke(width = 1.9f * s, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
+}
+
+@Composable
+fun SpLayoutIcon(layout: app.studiopaint.canvas.PanelLayouts.Layout, modifier: Modifier = Modifier, size: Dp = 22.dp, tint: Color = LocalContentColor.current) {
+    Canvas(modifier.size(size)) {
+        val s = this.size.minDimension / 24f
+        val rs = app.studiopaint.canvas.PanelLayouts.rects(layout, 18f, 22f, 0f, 2.5f)
+        for (r in rs) drawRect(tint, Offset((r[0] + 3f) * s, (r[1] + 1f) * s), Size((r[2] - r[0]) * s, (r[3] - r[1]) * s), style = Stroke(width = 1.6f * s))
     }
 }
 
@@ -120,6 +129,13 @@ private fun DrawScope.drawIc(ic: Ic, color: Color) {
         Ic.GRADIENT -> { g.rect(4f, 4f, 20f, 20f); g.line(9f, 6f, 9f, 18f); g.line(13f, 8f, 13f, 16f); g.line(17f, 10f, 17f, 14f) }
         Ic.PATTERN -> { g.rect(4f, 4f, 20f, 20f); g.dot(9f, 9f, 1.5f); g.dot(15f, 9f, 1.5f); g.dot(9f, 15f, 1.5f); g.dot(15f, 15f, 1.5f) }
         Ic.CLIP -> { g.poly(4f, 13f, 20f, 13f, 20f, 20f, 4f, 20f); g.line(12f, 4f, 12f, 10f); g.line(9f, 7f, 12f, 10f, 15f, 7f) }
+        Ic.GPEN -> { g.poly(12f, 3f, 17f, 12f, 12f, 21f, 7f, 12f); g.line(12f, 10f, 12f, 16f); g.dot(12f, 9f, 1.2f) }
+        Ic.FOCUS -> for (i in 0 until 12) {
+            val a = Math.toRadians(i * 30.0)
+            g.line(12f + 4f * Math.cos(a).toFloat(), 12f + 4f * Math.sin(a).toFloat(), 12f + 10f * Math.cos(a).toFloat(), 12f + 10f * Math.sin(a).toFloat())
+        }
+        Ic.SPEED -> { g.line(3f, 6f, 17f, 6f); g.line(7f, 10f, 21f, 10f); g.line(3f, 14f, 15f, 14f); g.line(8f, 18f, 20f, 18f) }
+        Ic.PANELS -> { g.rect(3f, 3f, 11f, 11f); g.rect(13f, 3f, 21f, 21f); g.rect(3f, 13f, 11f, 21f) }
         Ic.TOOLS -> { g.poly(4f, 20f, 5f, 15f, 16f, 4f, 20f, 8f, 9f, 19f); g.line(13f, 7f, 17f, 11f) }
     }
 }

@@ -184,7 +184,7 @@ fun GalleryScreen(
         title = { Text(stringResource(R.string.size_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(0 to stringResource(R.string.size_screen), 2048 to "2048 × 2048", 4096 to "4096 × 4096").forEach { (px, label) ->
+                listOf(0 to stringResource(R.string.size_screen), 2048 to "2048 × 2048", 4096 to "4096 × 4096", app.studiopaint.canvas.PageSizes.B5 to stringResource(R.string.size_b5), app.studiopaint.canvas.PageSizes.A4 to stringResource(R.string.size_a4), app.studiopaint.canvas.PageSizes.A5 to stringResource(R.string.size_a5)).forEach { (px, label) ->
                     OutlinedButton(onClick = { pickSize = false; newDrawing(px) }, modifier = Modifier.fillMaxWidth().heightIn(min = d.minTarget)) { Text(label) }
                 }
             }

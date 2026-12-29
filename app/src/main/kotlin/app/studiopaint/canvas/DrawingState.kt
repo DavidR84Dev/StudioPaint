@@ -24,7 +24,7 @@ enum class LayerBlend(val mode: PorterDuff.Mode?) {
     companion object { fun of(name: String?): LayerBlend = values().firstOrNull { it.name == name } ?: NORMAL }
 }
 
-enum class BrushKind(val label: String) { PENCIL("Pencil"), INK("Ink"), MARKER("Marker"), AIRBRUSH("Airbrush"), WATERCOLOR("Watercolor") }
+enum class BrushKind(val label: String) { PENCIL("Pencil"), INK("Ink"), GPEN("G-pen"), MARKER("Marker"), AIRBRUSH("Airbrush"), WATERCOLOR("Watercolor") }
 
 /** The stroke being drawn right now. Only the parameters and the last point are kept: undo uses tile diffs, not replay. */
 class Stroke(
@@ -285,13 +285,60 @@ class DrawingState(width: Int, height: Int) {
         val l = active
         val bw = b.width().toInt(); val bh = b.height().toInt()
         if (bw < 1 || bh < 1) return false
+        return paintCanvasThroughMask(mask, b) { it.drawRect(b, paint) }
+    }
+
+    private fun paintCanvasThroughMask(mask: Bitmap?, b: RectF, draw: (Canvas) -> Unit): Boolean {
+        val l = active
+        val bw = b.width().toInt(); val bh = b.height().toInt()
+        if (bw < 1 || bh < 1) return false
         val out = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888)
-        val c = Canvas(out); c.translate(-b.left, -b.top); c.drawRect(b, paint); c.setMatrix(null)
+        val c = Canvas(out); c.translate(-b.left, -b.top); draw(c); c.setMatrix(null)
         if (mask != null) c.drawBitmap(mask, 0f, 0f, dstIn)
         val e = Edit(l.id); val m = Matrix(); m.postTranslate(b.left, b.top)
         pasteBitmap(l, out, m, e, if (l.alphaLock) srcAtopPaint else smooth, !l.alphaLock)
         out.recycle(); pushEdit(e)
         return true
+    }
+
+    /** The area effects like speed lines work on: the selection's box, or the whole page. */
+    fun effectBounds(): RectF = if (hasSelection) RectF(selectionBounds) else RectF(0f, 0f, width.toFloat(), height.toFloat())
+
+    /** Fills polygons (x,y,x,y,... each) with a colour on the active layer, inside the selection if there is one. One undo step. */
+    fun fillPolygons(polys: List<FloatArray>, color: Int, alpha: Float): Boolean {
+        commitFloat()
+        val b = effectBounds()
+        val mask = if (hasSelection) selMask() else null
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color or (0xFF shl 24); this.alpha = (alpha.coerceIn(0f, 1f) * 255f).toInt(); style = Paint.Style.FILL }
+        val path = Path()
+        for (poly in polys) {
+            path.moveTo(poly[0], poly[1]); var i = 2
+            while (i < poly.size) { path.lineTo(poly[i], poly[i + 1]); i += 2 }
+            path.close()
+        }
+        val ok = paintCanvasThroughMask(mask, b) { it.drawPath(path, p) }
+        mask?.recycle()
+        return ok
+    }
+
+    /** Adds a bottom layer with white panels framed in black; art layers above can be clipped to it. The active layer stays active. */
+    fun addPanelLayer(rects: List<FloatArray>, border: Float): Layer {
+        commitFloat()
+        val l = Layer(nextId++, "Panels")
+        val fill = Paint().apply { color = Color.WHITE; style = Paint.Style.FILL }
+        val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK; style = Paint.Style.STROKE; strokeWidth = border; strokeJoin = Paint.Join.MITER }
+        for (r in rects) {
+            val bounds = RectF(r[0] - border, r[1] - border, r[2] + border, r[3] + border)
+            for (k in keysIn(bounds)) {
+                val t = l.tile(k, true) ?: continue
+                t.canvas.save(); t.canvas.translate(-(TileGrid.tx(k) * TileGrid.SIZE).toFloat(), -(TileGrid.ty(k) * TileGrid.SIZE).toFloat())
+                t.canvas.drawRect(r[0], r[1], r[2], r[3], fill)
+                t.canvas.drawRect(r[0] + border / 2f, r[1] + border / 2f, r[2] - border / 2f, r[3] - border / 2f, line)
+                t.canvas.restore(); l.changed += k
+            }
+        }
+        layers.add(0, l); activeIndex++
+        return l
     }
 
     /** Fills the selection with [paint] (pattern or gradient). */
@@ -692,8 +739,9 @@ class DrawingState(width: Int, height: Int) {
         if (s.erase) {
             w = s.baseSize * (0.4f + 0.6f * pr) * 1.5f
         } else when (s.brush) {
-            BrushKind.PENCIL -> { w = s.baseSize * 0.5f * (0.2f + 0.8f * pr); alpha *= 0.55f + 0.45f * pr }
-            BrushKind.INK -> w = s.baseSize * (0.1f + 0.9f * pr)
+            BrushKind.PENCIL -> { w = s.baseSize * 0.5f * (0.3f + 0.7f * pr); alpha *= 0.8f + 0.2f * pr }
+            BrushKind.INK -> w = s.baseSize * (0.3f + 0.7f * pr)
+            BrushKind.GPEN -> w = s.baseSize * (0.04f + 0.96f * pr * pr)
             BrushKind.MARKER -> { w = s.baseSize * 1.6f; paint.strokeCap = Paint.Cap.SQUARE }
             BrushKind.WATERCOLOR -> w = widthOf(s, pr)
             BrushKind.AIRBRUSH -> {
@@ -706,7 +754,7 @@ class DrawingState(width: Int, height: Int) {
         paint.xfermode = if (s.erase) clear else if (s.lock) srcAtop else null
         paint.color = s.color
         paint.alpha = (alpha.coerceIn(0f, 1f) * 255f).toInt()
-        paint.strokeWidth = maxOf(1f, w)
+        paint.strokeWidth = maxOf(1.5f, w)
         return w
     }
 
@@ -827,8 +875,9 @@ class DrawingState(width: Int, height: Int) {
 
     /** Brush width for a pressure value, without touching the shared paint. */
     private fun widthOf(s: Stroke, pr: Float): Float = if (s.erase) s.baseSize * (0.4f + 0.6f * pr) * 1.5f else when (s.brush) {
-        BrushKind.PENCIL -> s.baseSize * 0.5f * (0.2f + 0.8f * pr)
-        BrushKind.INK -> s.baseSize * (0.1f + 0.9f * pr)
+        BrushKind.PENCIL -> s.baseSize * 0.5f * (0.3f + 0.7f * pr)
+        BrushKind.INK -> s.baseSize * (0.3f + 0.7f * pr)
+        BrushKind.GPEN -> s.baseSize * (0.04f + 0.96f * pr * pr)
         BrushKind.MARKER -> s.baseSize * 1.6f
         BrushKind.AIRBRUSH -> s.baseSize * 1.5f * (0.3f + 0.7f * pr)
         BrushKind.WATERCOLOR -> s.baseSize * 1.8f * (0.5f + 0.5f * pr)

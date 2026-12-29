@@ -49,6 +49,10 @@ class CanvasView(context: Context) : View(context) {
     var wandAllLayers = false
     /** Gradient tool: drag from the start colour to the end colour (restricted to the selection when there is one). */
     var gradientMode = false
+    /** Line effects: 1 = focus lines (tap the centre, drag to set the clear zone), 2 = speed lines (drag sets the direction). */
+    var lineFx = 0
+    var fxCount = 90
+    var fxWidth = 14f
     var gradientRadial = false
     var gradientEnd: Int = Color.WHITE
     var gradientEndTransparent = false
@@ -292,12 +296,26 @@ class CanvasView(context: Context) : View(context) {
 
     private fun shapePoints(k: ShapeKind) = Shapes.path(k, shpX0, shpY0, shpX1, shpY1, shapeKeepRatio)
 
+    private fun applyLineFx(st: DrawingState) {
+        val b = st.effectBounds(); val seed = System.nanoTime()
+        val dist = Math.hypot((gx1 - gx0).toDouble(), (gy1 - gy0).toDouble()).toFloat()
+        val polys = if (lineFx == 1) {
+            val inner = if (dist >= 6f) dist else minOf(b.width(), b.height()) * 0.12f
+            val far = listOf(b.left to b.top, b.right to b.top, b.right to b.bottom, b.left to b.bottom).maxOf { Math.hypot((it.first - gx0).toDouble(), (it.second - gy0).toDouble()) }.toFloat()
+            LineFx.focus(gx0, gy0, inner, far + 20f, fxCount, fxWidth, seed)
+        } else {
+            val ang = if (dist >= 10f) Math.toDegrees(Math.atan2((gy1 - gy0).toDouble(), (gx1 - gx0).toDouble())).toFloat() else 0f
+            LineFx.speed(b.left, b.top, b.right, b.bottom, ang, fxCount, fxWidth, seed)
+        }
+        if (st.fillPolygons(polys, brushColor, brushAlpha)) onChanged?.invoke()
+    }
+
     private fun drawGradientPreview(c: Canvas) {
         if (gId == -1) return
         val sc = scaleOf(matrix).coerceAtLeast(0.01f)
         guidePaint.color = Color.argb(240, 0, 200, 220); guidePaint.strokeWidth = 2.5f / sc
         c.drawLine(gx0, gy0, gx1, gy1, guidePaint)
-        if (gradientRadial) c.drawCircle(gx0, gy0, Math.hypot((gx1 - gx0).toDouble(), (gy1 - gy0).toDouble()).toFloat(), guidePaint)
+        if (gradientRadial && lineFx == 0 || lineFx == 1) c.drawCircle(gx0, gy0, Math.hypot((gx1 - gx0).toDouble(), (gy1 - gy0).toDouble()).toFloat(), guidePaint)
         guideFill.color = brushColor; c.drawCircle(gx0, gy0, 9f / sc, guideFill)
         guideFill.color = if (gradientEndTransparent) Color.argb(60, 255, 255, 255) else gradientEnd; c.drawCircle(gx1, gy1, 9f / sc, guideFill)
         guidePaint.color = Color.WHITE; guidePaint.strokeWidth = 1.5f / sc
@@ -528,7 +546,7 @@ class CanvasView(context: Context) : View(context) {
 
         if (selectMode != null && !fillMode) return handleSelectTouch(e, st, phase, idx)
 
-        if (gradientMode && !fillMode) {
+        if ((gradientMode || lineFx != 0) && !fillMode) {
             when (phase) {
                 Phase.DOWN -> if (gId == -1) {
                     gId = e.getPointerId(idx)
@@ -543,7 +561,8 @@ class CanvasView(context: Context) : View(context) {
                 Phase.UP -> if (e.getPointerId(idx) == gId) {
                     tmp[0] = e.getX(idx); tmp[1] = e.getY(idx); inverse.mapPoints(tmp); gx1 = tmp[0]; gy1 = tmp[1]
                     gId = -1
-                    if (Math.hypot((gx1 - gx0).toDouble(), (gy1 - gy0).toDouble()) >= 6.0) {
+                    if (lineFx != 0) applyLineFx(st)
+                    else if (Math.hypot((gx1 - gx0).toDouble(), (gy1 - gy0).toDouble()) >= 6.0) {
                         val c1 = brushColor or (0xFF shl 24)
                         val c2 = if (gradientEndTransparent) (c1 and 0x00FFFFFF) else gradientEnd or (0xFF shl 24)
                         if (st.fillGradient(Fills.gradient(gradientRadial, gx0, gy0, gx1, gy1, c1, c2, brushAlpha))) onChanged?.invoke()

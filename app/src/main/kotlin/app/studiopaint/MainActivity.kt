@@ -43,6 +43,8 @@ import app.studiopaint.canvas.LayerBlend
 import app.studiopaint.canvas.ShapeKind
 import app.studiopaint.canvas.SelectMode
 import app.studiopaint.canvas.PatternKind
+import app.studiopaint.canvas.PanelLayouts
+import app.studiopaint.canvas.PageSizes
 import app.studiopaint.canvas.Fills
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
@@ -183,6 +185,14 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
     var pick by remember { mutableStateOf(false) }
     var selMode by remember { mutableStateOf<SelectMode?>(null) }
     var gradient by remember { mutableStateOf(false) }
+    var lineFx by remember { mutableIntStateOf(0) }
+    var fxCount by remember { mutableFloatStateOf(90f) }
+    var fxWidth by remember { mutableFloatStateOf(14f) }
+    var panelLayout by remember { mutableStateOf(PanelLayouts.Layout.GRID4) }
+    var panelGutter by remember { mutableFloatStateOf(40f) }
+    var panelMargin by remember { mutableFloatStateOf(80f) }
+    var panelBorder by remember { mutableFloatStateOf(6f) }
+    var secManga by rememberSaveable { mutableStateOf(false) }
     var gradRadial by remember { mutableStateOf(false) }
     var color2 by remember { mutableIntStateOf(0xFFFFFFFF.toInt()) }
     var gradTransparent by remember { mutableStateOf(false) }
@@ -238,7 +248,7 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
     var confirmClear by remember { mutableStateOf(false) }
     var gateClear by remember { mutableStateOf(false) }
     var spacing by remember { mutableFloatStateOf(0f) }
-    val view = remember { CanvasView(ctx).also { v -> v.pendingTemplate = project.template; (project.state ?: if (project.size > 0) DrawingState(project.size, project.size) else null)?.let { v.setDocument(it) } } }
+    val view = remember { CanvasView(ctx).also { v -> v.pendingTemplate = project.template; (project.state ?: if (project.size != 0) (PageSizes.of(project.size)?.let { DrawingState(it.first, it.second) } ?: DrawingState(project.size, project.size)) else null)?.let { v.setDocument(it) } } }
     view.onChanged = { version++ }
     fun worthSaving(): Boolean { val st = view.state ?: return false; return project.state != null || st.canUndo || st.layers.size > 1 }
     fun snap(dirty: Boolean) = view.state?.also { if (!dirty) it.commitFloat() }?.takeIf { worthSaving() }
@@ -263,6 +273,8 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
     val patternPaint = remember(patKind, patPeriod.toInt(), patDensity, color, opacity) { Fills.pattern(patKind, patPeriod.toInt(), patDensity, color, opacity) }
     view.fillPaint = if (fillPattern && !kids) patternPaint else null
     view.gradientMode = gradient && !pick && selMode == null && !kids
+    view.lineFx = if (kids || pick || selMode != null || gradient) 0 else lineFx
+    view.fxCount = fxCount.toInt(); view.fxWidth = fxWidth
     view.gradientRadial = gradRadial; view.gradientEnd = color2; view.gradientEndTransparent = gradTransparent
     view.wandTolerance = wandTol.toInt(); view.wandAllLayers = wandAll
     view.selectMode = if (kids) null else selMode
@@ -318,16 +330,16 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             val tileW = if (kids) 56.dp else 51.dp
-            val idle = !eraser && !fill && !pick && shape == null && !gradient && selMode == null
+            val idle = !eraser && !fill && !pick && shape == null && !gradient && selMode == null && lineFx == 0
             PanelSection(stringResource(R.string.sec_tools), Ic.TOOLS, secTools, { secTools = !secTools }) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     val kinds = if (kids) listOf(BrushKind.PENCIL, BrushKind.MARKER, BrushKind.AIRBRUSH) else BrushKind.values().toList()
                     kinds.forEach { k ->
-                        ToolTile(brushLabel(k), idle && brush == k, tileW, { brush = k; eraser = false; fill = false; pick = false; shape = null; selMode = null; gradient = false }) { SpIcon(brushIcon(k)) }
+                        ToolTile(brushLabel(k), idle && brush == k, tileW, { brush = k; eraser = false; fill = false; pick = false; shape = null; selMode = null; gradient = false; lineFx = 0 }) { SpIcon(brushIcon(k)) }
                     }
-                    ToolTile(stringResource(R.string.eraser), eraser && !fill && !pick, tileW, { eraser = true; fill = false; pick = false; shape = null; selMode = null; gradient = false }) { SpIcon(Ic.ERASER) }
-                    ToolTile(stringResource(R.string.brush_fill), fill && !pick, tileW, { fill = true; eraser = false; pick = false; shape = null; selMode = null; gradient = false }) { SpIcon(Ic.FILL) }
-                    if (!kids) ToolTile(stringResource(R.string.tool_gradient), gradient && !pick, tileW, { gradient = true; fill = false; eraser = false; pick = false; shape = null; selMode = null }) { SpIcon(Ic.GRADIENT) }
+                    ToolTile(stringResource(R.string.eraser), eraser && !fill && !pick, tileW, { eraser = true; fill = false; pick = false; shape = null; selMode = null; gradient = false; lineFx = 0 }) { SpIcon(Ic.ERASER) }
+                    ToolTile(stringResource(R.string.brush_fill), fill && !pick, tileW, { fill = true; eraser = false; pick = false; shape = null; selMode = null; gradient = false; lineFx = 0 }) { SpIcon(Ic.FILL) }
+                    if (!kids) ToolTile(stringResource(R.string.tool_gradient), gradient && !pick, tileW, { gradient = true; lineFx = 0; fill = false; eraser = false; pick = false; shape = null; selMode = null }) { SpIcon(Ic.GRADIENT) }
                     ToolTile(stringResource(R.string.tool_pick), pick, tileW, { pick = true }) { SpIcon(Ic.PICKER) }
                 }
             }
@@ -335,7 +347,7 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     listOf(SelectMode.RECT to Ic.SEL_RECT, SelectMode.ELLIPSE to Ic.SEL_ELLIPSE, SelectMode.LASSO to Ic.SEL_LASSO, SelectMode.WAND to Ic.WAND).forEach { (mo, ic) ->
                         ToolTile(stringResource(when (mo) { SelectMode.RECT -> R.string.sel_rect; SelectMode.ELLIPSE -> R.string.sel_ellipse; SelectMode.LASSO -> R.string.sel_lasso; SelectMode.WAND -> R.string.sel_wand }),
-                            selMode == mo && !pick, tileW, { selMode = mo; shape = null; eraser = false; fill = false; pick = false; gradient = false }) { SpIcon(ic) }
+                            selMode == mo && !pick, tileW, { selMode = mo; shape = null; eraser = false; fill = false; pick = false; gradient = false; lineFx = 0 }) { SpIcon(ic) }
                     }
                 }
                 if (selMode == SelectMode.WAND) {
@@ -390,8 +402,8 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
                 }
                 Text(stringResource(R.string.grad_title), color = c.text, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    ToolTile(stringResource(R.string.grad_linear), gradient && !gradRadial, tileW, { gradRadial = false; gradient = true; fill = false; eraser = false; pick = false; shape = null; selMode = null }) { SpIcon(Ic.GRADIENT) }
-                    ToolTile(stringResource(R.string.grad_radial), gradient && gradRadial, tileW, { gradRadial = true; gradient = true; fill = false; eraser = false; pick = false; shape = null; selMode = null }) { SpIcon(Ic.CALIB) }
+                    ToolTile(stringResource(R.string.grad_linear), gradient && !gradRadial, tileW, { gradRadial = false; gradient = true; lineFx = 0; fill = false; eraser = false; pick = false; shape = null; selMode = null }) { SpIcon(Ic.GRADIENT) }
+                    ToolTile(stringResource(R.string.grad_radial), gradient && gradRadial, tileW, { gradRadial = true; gradient = true; lineFx = 0; fill = false; eraser = false; pick = false; shape = null; selMode = null }) { SpIcon(Ic.CALIB) }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Box(Modifier.size(34.dp).background(Color(color), CircleShape).border(1.dp, c.border, CircleShape))
@@ -410,11 +422,51 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
                 }
                 Text(stringResource(R.string.grad_hint), color = c.textMuted, fontSize = 12.sp)
             }
+            if (!kids) PanelSection(stringResource(R.string.sec_manga), Ic.PANELS, secManga, { secManga = !secManga }) {
+                Text(stringResource(R.string.manga_panels), color = c.text, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    PanelLayouts.Layout.values().forEach { k ->
+                        ToolTile(layoutLabel(k), panelLayout == k, tileW, { panelLayout = k }) { SpLayoutIcon(k) }
+                    }
+                }
+                Text(stringResource(R.string.manga_margin_fmt, panelMargin.toInt()), color = c.text)
+                androidx.compose.material3.Slider(value = panelMargin, onValueChange = { panelMargin = it }, valueRange = 0f..250f)
+                Text(stringResource(R.string.manga_gutter_fmt, panelGutter.toInt()), color = c.text)
+                androidx.compose.material3.Slider(value = panelGutter, onValueChange = { panelGutter = it }, valueRange = 8f..160f)
+                Text(stringResource(R.string.manga_border_fmt, panelBorder.toInt()), color = c.text)
+                androidx.compose.material3.Slider(value = panelBorder, onValueChange = { panelBorder = it }, valueRange = 1f..20f)
+                IconTextButton(Ic.PANELS, stringResource(R.string.manga_create_panels), d.minTarget) {
+                    view.state?.let { st ->
+                        st.addPanelLayer(PanelLayouts.rects(panelLayout, st.width.toFloat(), st.height.toFloat(), panelMargin, panelGutter), panelBorder)
+                        view.invalidate(); version++
+                    }
+                }
+                Text(stringResource(R.string.manga_panels_hint), color = c.textMuted, fontSize = 12.sp)
+                Text(stringResource(R.string.manga_tones), color = c.text, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    listOf(10, 20, 30, 50, 70).forEach { pct ->
+                        ToolTile(stringResource(R.string.tone_fmt, pct), fillPattern && patKind == PatternKind.HALFTONE && Math.abs(patDensity - pct / 100f) < 0.005f && fill, tileW, {
+                            patKind = PatternKind.HALFTONE; patPeriod = 5f; patDensity = pct / 100f; fillPattern = true
+                            fill = true; eraser = false; pick = false; shape = null; selMode = null; gradient = false; lineFx = 0
+                        }) { SpIcon(Ic.PATTERN) }
+                    }
+                }
+                Text(stringResource(R.string.manga_effects), color = c.text, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    ToolTile(stringResource(R.string.fx_focus), lineFx == 1 && !pick, tileW, { lineFx = 1; gradient = false; fill = false; eraser = false; pick = false; shape = null; selMode = null }) { SpIcon(Ic.FOCUS) }
+                    ToolTile(stringResource(R.string.fx_speed), lineFx == 2 && !pick, tileW, { lineFx = 2; gradient = false; fill = false; eraser = false; pick = false; shape = null; selMode = null }) { SpIcon(Ic.SPEED) }
+                }
+                Text(stringResource(R.string.fx_count_fmt, fxCount.toInt()), color = c.text)
+                androidx.compose.material3.Slider(value = fxCount, onValueChange = { fxCount = it }, valueRange = 20f..240f)
+                Text(stringResource(R.string.fx_width_fmt, fxWidth.toInt()), color = c.text)
+                androidx.compose.material3.Slider(value = fxWidth, onValueChange = { fxWidth = it }, valueRange = 3f..40f)
+                if (lineFx != 0) Text(stringResource(if (lineFx == 1) R.string.fx_hint_focus else R.string.fx_hint_speed), color = c.textMuted, fontSize = 12.sp)
+            }
             PanelSection(stringResource(R.string.sec_shapes), Ic.SHAPES, secShapes, { secShapes = !secShapes }) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     val shown = if (kids) listOf(ShapeKind.LINE, ShapeKind.RECT, ShapeKind.ELLIPSE, ShapeKind.TRIANGLE, ShapeKind.STAR, ShapeKind.HEART) else ShapeKind.values().toList()
                     shown.forEach { k ->
-                        ToolTile(shapeLabel(k), shape == k && !pick && !fill && !eraser, tileW, { shape = k; eraser = false; fill = false; pick = false; selMode = null; gradient = false }) { SpShapeIcon(k) }
+                        ToolTile(shapeLabel(k), shape == k && !pick && !fill && !eraser, tileW, { shape = k; eraser = false; fill = false; pick = false; selMode = null; gradient = false; lineFx = 0 }) { SpShapeIcon(k) }
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -432,7 +484,7 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
                     StylePresets.all.forEach { pr ->
                         ToolTile(presetLabel(pr.id), false, tileW, {
                             brush = pr.brush; size = pr.size; opacity = pr.opacity; spacing = pr.spacing
-                            eraser = false; fill = false; pick = false; shape = null; selMode = null; gradient = false
+                            eraser = false; fill = false; pick = false; shape = null; selMode = null; gradient = false; lineFx = 0
                         }) { SpIcon(brushIcon(pr.brush)) }
                     }
                 }
@@ -739,7 +791,7 @@ fun saveToPictures(ctx: android.content.Context, out: Bitmap, jpg: Boolean) {
 
 @Composable
 private fun brushIcon(k: BrushKind): Ic = when (k) {
-    BrushKind.PENCIL -> Ic.PENCIL; BrushKind.INK -> Ic.INK; BrushKind.MARKER -> Ic.MARKER
+    BrushKind.PENCIL -> Ic.PENCIL; BrushKind.INK -> Ic.INK; BrushKind.GPEN -> Ic.GPEN; BrushKind.MARKER -> Ic.MARKER
     BrushKind.AIRBRUSH -> Ic.AIRBRUSH; BrushKind.WATERCOLOR -> Ic.WATERCOLOR
 }
 
@@ -749,6 +801,13 @@ private fun shapeLabel(k: ShapeKind): String = stringResource(when (k) {
     ShapeKind.ROUNDRECT -> R.string.shape_round; ShapeKind.ELLIPSE -> R.string.shape_ellipse; ShapeKind.TRIANGLE -> R.string.shape_triangle
     ShapeKind.DIAMOND -> R.string.shape_diamond; ShapeKind.PENTAGON -> R.string.shape_pentagon; ShapeKind.HEXAGON -> R.string.shape_hexagon
     ShapeKind.STAR -> R.string.shape_star; ShapeKind.HEART -> R.string.shape_heart
+})
+
+@Composable
+private fun layoutLabel(k: PanelLayouts.Layout): String = stringResource(when (k) {
+    PanelLayouts.Layout.ONE -> R.string.layout_one; PanelLayouts.Layout.COLS2 -> R.string.layout_cols2; PanelLayouts.Layout.ROWS2 -> R.string.layout_rows2
+    PanelLayouts.Layout.ROWS3 -> R.string.layout_rows3; PanelLayouts.Layout.GRID4 -> R.string.layout_grid4
+    PanelLayouts.Layout.TOP1_BOTTOM2 -> R.string.layout_top1_bottom2; PanelLayouts.Layout.MANGA5 -> R.string.layout_manga5
 })
 
 @Composable
@@ -772,6 +831,7 @@ private fun paletteLabel(id: String): String = stringResource(when (id) {
 private fun brushLabel(k: BrushKind): String = stringResource(when (k) {
     BrushKind.PENCIL -> R.string.brush_pencil
     BrushKind.INK -> R.string.brush_ink
+    BrushKind.GPEN -> R.string.brush_gpen
     BrushKind.MARKER -> R.string.brush_marker
     BrushKind.AIRBRUSH -> R.string.brush_airbrush
     BrushKind.WATERCOLOR -> R.string.brush_watercolor

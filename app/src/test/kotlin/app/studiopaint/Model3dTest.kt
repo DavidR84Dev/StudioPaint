@@ -186,3 +186,40 @@ class PatternsTest {
         }
     }
 }
+
+class MangaTest {
+    private fun overlap(a: FloatArray, b: FloatArray) = a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]
+    @Test fun layoutsHaveTheRightCountAndStayInsideTheMargin() {
+        val L = app.studiopaint.canvas.PanelLayouts.Layout.values()
+        val counts = listOf(1, 2, 2, 3, 4, 3, 5)
+        for ((i, k) in L.withIndex()) {
+            val r = app.studiopaint.canvas.PanelLayouts.rects(k, 2000f, 3000f, 80f, 40f)
+            assertEquals(k.name, counts[i], r.size)
+            assertTrue(k.name, r.all { it[0] >= 79.99f && it[1] >= 79.99f && it[2] <= 1920.01f && it[3] <= 2920.01f && it[2] > it[0] && it[3] > it[1] })
+            for (a in r.indices) for (b in a + 1 until r.size) assertFalse(k.name, overlap(r[a], r[b]))
+        }
+    }
+    @Test fun gutterBetweenTwoColumnsIsExact() {
+        val r = app.studiopaint.canvas.PanelLayouts.rects(app.studiopaint.canvas.PanelLayouts.Layout.COLS2, 1000f, 1000f, 50f, 30f)
+        assertEquals(30f, r[1][0] - r[0][2], 0.01f)
+    }
+    @Test fun focusLinesRadiateFromOutsideTheClearZone() {
+        val p = app.studiopaint.canvas.LineFx.focus(500f, 500f, 100f, 2000f, 80, 12f, 1L)
+        assertEquals(80, p.size)
+        assertTrue(p.all { Math.hypot((it[0] - 500f).toDouble(), (it[1] - 500f).toDouble()) >= 99.9 })
+        assertEquals(p.map { it.toList() }, app.studiopaint.canvas.LineFx.focus(500f, 500f, 100f, 2000f, 80, 12f, 1L).map { it.toList() })   // same seed, same lines
+    }
+    @Test fun speedLinesStayInsideTheStripAcrossTheRectangle() {
+        val p = app.studiopaint.canvas.LineFx.speed(0f, 0f, 1000f, 600f, 0f, 40, 10f, 5L)     // horizontal
+        assertEquals(40, p.size)
+        assertTrue(p.all { poly -> (poly.indices step 2).all { poly[it] >= -0.01f && poly[it] <= 1000.01f } })
+        assertTrue(p.all { poly -> (poly.indices step 2).all { poly[it + 1] >= -6f && poly[it + 1] <= 606f } })
+    }
+    @Test fun pageSizesAreIsoRatios() {
+        for (c in listOf(app.studiopaint.canvas.PageSizes.B5, app.studiopaint.canvas.PageSizes.A4, app.studiopaint.canvas.PageSizes.A5)) {
+            val (w, h) = app.studiopaint.canvas.PageSizes.of(c)!!
+            assertTrue(h.toFloat() / w in 1.38f..1.43f)
+        }
+        assertNull(app.studiopaint.canvas.PageSizes.of(2048))
+    }
+}
