@@ -4,6 +4,10 @@ package app.studiopaint
 import app.studiopaint.model3d.Mannequin
 import app.studiopaint.model3d.Mesh
 import app.studiopaint.model3d.MeshExport
+import app.studiopaint.model3d.box
+import app.studiopaint.model3d.cone
+import app.studiopaint.model3d.cylinder
+import app.studiopaint.model3d.scaled
 import app.studiopaint.model3d.Vec
 import org.junit.Assert.*
 import org.junit.Test
