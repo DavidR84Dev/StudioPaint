@@ -219,4 +219,24 @@
     <string name="show_toolbar">Afficher la barre du haut</string>
     <string name="hide_panel">Masquer le panneau latéral</string>
     <string name="show_panel">Afficher le panneau latéral</string>
+    <string name="share_image">Partager l’image</string>
+    <string name="colour_recent">Couleurs récentes</string>
+    <string name="colour_previous">Utiliser la couleur précédente</string>
+    <string name="colour_copy">Copier</string>
+    <string name="colour_copied_fmt">%1$s copié</string>
+    <string name="colour_shading">Lumière et ombre</string>
+    <string name="colour_shading_hint">Les ombres tirent vers le froid et les lumières vers le chaud, pour que l’ombré reste vivant. Gauche = ombre, droite = lumière.</string>
+    <string name="colour_theory">Théorie des couleurs</string>
+    <string name="harm_complement">Complémentaire</string>
+    <string name="harm_analogous">Analogue</string>
+    <string name="harm_triad">Triade</string>
+    <string name="harm_split">Complémentaire divisée</string>
+    <string name="harm_tetrad">Tétrade</string>
+    <string name="harm_mono">Camaïeu</string>
+    <string name="harm_complement_hint">Opposée sur le cercle : fort contraste, idéal pour le point focal.</string>
+    <string name="harm_analogous_hint">Voisines : calme et harmonie.</string>
+    <string name="harm_triad_hint">Trois teintes équidistantes : vivant mais équilibré.</string>
+    <string name="harm_split_hint">La base plus les deux voisines de son opposée : contraste moins tendu.</string>
+    <string name="harm_tetrad_hint">Deux paires complémentaires : riche, choisissez-en une comme couleur principale.</string>
+    <string name="harm_mono_hint">Une teinte en tons plus sombres et plus clairs : sûr et cohérent.</string>
 </resources>

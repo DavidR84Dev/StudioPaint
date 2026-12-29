@@ -219,4 +219,24 @@
     <string name="show_toolbar">Obere Leiste einblenden</string>
     <string name="hide_panel">Seitenleiste ausblenden</string>
     <string name="show_panel">Seitenleiste einblenden</string>
+    <string name="share_image">Bild teilen</string>
+    <string name="colour_recent">Zuletzt verwendet</string>
+    <string name="colour_previous">Vorherige Farbe verwenden</string>
+    <string name="colour_copy">Kopieren</string>
+    <string name="colour_copied_fmt">%1$s kopiert</string>
+    <string name="colour_shading">Licht und Schatten</string>
+    <string name="colour_shading_hint">Schatten neigen zu kühl, Lichter zu warm, damit Schattiertes lebendig bleibt. Links = Schatten, rechts = Licht.</string>
+    <string name="colour_theory">Farbtheorie</string>
+    <string name="harm_complement">Komplementär</string>
+    <string name="harm_analogous">Analog</string>
+    <string name="harm_triad">Triade</string>
+    <string name="harm_split">Gespalten komplementär</string>
+    <string name="harm_tetrad">Tetrade</string>
+    <string name="harm_mono">Töne</string>
+    <string name="harm_complement_hint">Gegenüber im Farbkreis: starker Kontrast, gut für den Blickfang.</string>
+    <string name="harm_analogous_hint">Nachbarn: ruhig und harmonisch.</string>
+    <string name="harm_triad_hint">Drei gleich verteilte Farbtöne: lebendig, aber ausgewogen.</string>
+    <string name="harm_split_hint">Die Basis plus die zwei neben ihrem Gegenüber: Kontrast mit weniger Spannung.</string>
+    <string name="harm_tetrad_hint">Zwei Komplementärpaare: reich; eine Farbe als Hauptfarbe wählen.</string>
+    <string name="harm_mono_hint">Ein Farbton in dunkleren und helleren Stufen: sicher und stimmig.</string>
 </resources>

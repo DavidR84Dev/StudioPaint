@@ -181,6 +181,8 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
     var shapeKeep by remember { mutableStateOf(false) }
     var gridOn by remember { mutableStateOf(false) }
     var palIdx by remember { mutableIntStateOf(0) }
+    var recent by remember { mutableStateOf(prefs0(ctx).getString("recent_colours", "")?.split(',')?.mapNotNull { it.toLongOrNull()?.toInt() } ?: emptyList()) }
+    var showShareGate by remember { mutableStateOf(false) }
     var secTools by rememberSaveable { mutableStateOf(true) }
     var secShapes by rememberSaveable { mutableStateOf(true) }
     var secStyles by rememberSaveable { mutableStateOf(false) }
@@ -197,6 +199,14 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
     var showCalib by remember { mutableStateOf(false) }
     var showMannequin by remember { mutableStateOf(false) }
     var showRelief by remember { mutableStateOf(false) }
+    // a colour counts as "used" once it has stayed selected for a moment (so dragging in the wheel does not flood the list)
+    LaunchedEffect(color) {
+        kotlinx.coroutines.delay(900)
+        if (recent.firstOrNull() != color) {
+            recent = ColourTheory.pushRecent(recent, color)
+            prefs.edit().putString("recent_colours", recent.joinToString(",") { it.toLong().and(0xFFFFFFFFL).toString() }).apply()
+        }
+    }
     var showTop by remember { mutableStateOf(prefs.getBoolean("ui_top", true)) }
     var showPanel by remember { mutableStateOf(prefs.getBoolean("ui_panel", true)) }
     var pMax by remember { mutableFloatStateOf(prefs.getFloat("pressure_max", 1f)) }
@@ -379,6 +389,21 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
                         }
                     }
                 }
+                val before = recent.firstOrNull { it != color }
+                if (recent.isNotEmpty()) {
+                    Text(stringResource(R.string.colour_recent), color = c.textMuted, fontSize = 12.sp)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        recent.take(8).forEach { col ->
+                            Box(Modifier.size(26.dp).background(Color(col), CircleShape)
+                                .border(if (col == color) 2.dp else 1.dp, if (col == color) c.focus else c.border, CircleShape)
+                                .clickable { color = col; eraser = false }.semantics { contentDescription = ColourTheory.hex(col) })
+                        }
+                    }
+                }
+                if (before != null) OutlinedButton(onClick = { color = before; eraser = false }, modifier = Modifier.heightIn(min = d.minTarget).fillMaxWidth(), contentPadding = PaddingValues(horizontal = 10.dp)) {
+                    Box(Modifier.size(20.dp).background(Color(before), CircleShape).border(1.dp, c.border, CircleShape))
+                    Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.colour_previous), maxLines = 1)
+                }
                 OutlinedButton(onClick = { showPicker = true }, modifier = Modifier.heightIn(min = d.minTarget).fillMaxWidth()) {
                     Box(Modifier.size(20.dp).background(Color(color), CircleShape).border(1.dp, c.border, CircleShape))
                     Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.more_colours), maxLines = 1)
@@ -428,9 +453,11 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
     }) { showRelief = false }
     if (showCalib) PenCalibrationDialog(pMin, pMax, { lo, hi -> pMin = lo; pMax = hi; prefs.edit().putFloat("pressure_min", lo).putFloat("pressure_max", hi).apply() }) { showCalib = false }
     if (showCurve) PressureCurveDialog(curve, { curve = it; prefs.edit().putString("pressure_curve", it.toString()).apply() }) { showCurve = false }
-    if (showExport) ExportDialog({ jpg -> view.state?.let { saveToPictures(ctx, it.flatten(), jpg) } }) { showExport = false }
+    if (showExport) ExportDialog({ jpg -> view.state?.let { saveToPictures(ctx, it.flatten(), jpg) } },
+        { if (kids) showShareGate = true else view.state?.let { shareDrawing(ctx, it.flatten()) } }) { showExport = false }
+    if (showShareGate) AdultGate(onPass = { showShareGate = false; view.state?.let { shareDrawing(ctx, it.flatten()) } }, onDismiss = { showShareGate = false })
     if (gateMode) AdultGate(onPass = { gateMode = false; onSwitchMode() }, onDismiss = { gateMode = false })
-    if (showPicker) ColorPickerDialog(color, { color = it; eraser = false }) { showPicker = false }
+    if (showPicker) ColourWheelDialog(color, recent, { color = it; eraser = false }) { showPicker = false }
     if (gateClear) AdultGate(onPass = { gateClear = false; confirmClear = true }, onDismiss = { gateClear = false })
     if (confirmClear) androidx.compose.material3.AlertDialog(
         onDismissRequest = { confirmClear = false },
@@ -539,7 +566,7 @@ private fun ToolButton(label: String, enabled: Boolean, minSize: androidx.compos
 }
 
 @Composable
-fun ExportDialog(onExport: (jpg: Boolean) -> Unit, onClose: () -> Unit) {
+fun ExportDialog(onExport: (jpg: Boolean) -> Unit, onShare: () -> Unit, onClose: () -> Unit) {
     val d = LocalSpDims.current
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onClose,
@@ -549,10 +576,29 @@ fun ExportDialog(onExport: (jpg: Boolean) -> Unit, onClose: () -> Unit) {
                 Text(stringResource(R.string.export_where))
                 Button(onClick = { onExport(false); onClose() }, modifier = Modifier.fillMaxWidth().heightIn(min = d.minTarget)) { Text(stringResource(R.string.export_png)) }
                 Button(onClick = { onExport(true); onClose() }, modifier = Modifier.fillMaxWidth().heightIn(min = d.minTarget)) { Text(stringResource(R.string.export_jpg)) }
+                OutlinedButton(onClick = { onShare(); onClose() }, modifier = Modifier.fillMaxWidth().heightIn(min = d.minTarget)) { Text(stringResource(R.string.share_image)) }
             }
         },
         confirmButton = { OutlinedButton(onClick = onClose) { Text(stringResource(R.string.cancel)) } },
     )
+}
+
+private fun prefs0(ctx: android.content.Context) = ctx.getSharedPreferences("prefs", android.content.Context.MODE_PRIVATE)
+
+/** Opens the system share sheet with the drawing as a PNG. The file lives in the app's cache and is shared through a FileProvider. */
+fun shareDrawing(ctx: android.content.Context, out: Bitmap) {
+    val dir = File(ctx.cacheDir, "share").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
+    val f = File(dir, "StudioPaint-" + SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date()) + ".png")
+    val ok = runCatching { f.outputStream().use { out.compress(Bitmap.CompressFormat.PNG, 100, it) } }.isSuccess
+    out.recycle()
+    if (!ok) { Toast.makeText(ctx, ctx.getString(R.string.export_failed), Toast.LENGTH_LONG).show(); return }
+    val uri = androidx.core.content.FileProvider.getUriForFile(ctx, ctx.packageName + ".files", f)
+    val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+        type = "image/png"; putExtra(android.content.Intent.EXTRA_STREAM, uri)
+        addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        clipData = android.content.ClipData.newRawUri("", uri)
+    }
+    ctx.startActivity(android.content.Intent.createChooser(send, ctx.getString(R.string.share_image)))
 }
 
 /** Saves into the shared Pictures/StudioPaint folder (visible in the Gallery / Photos app); no permission needed on Android 10+. */

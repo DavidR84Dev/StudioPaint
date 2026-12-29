@@ -219,4 +219,24 @@
     <string name="show_toolbar">ऊपरी पट्टी दिखाएँ</string>
     <string name="hide_panel">साइड पैनल छिपाएँ</string>
     <string name="show_panel">साइड पैनल दिखाएँ</string>
+    <string name="share_image">छवि साझा करें</string>
+    <string name="colour_recent">हाल के रंग</string>
+    <string name="colour_previous">पिछला रंग उपयोग करें</string>
+    <string name="colour_copy">कॉपी</string>
+    <string name="colour_copied_fmt">%1$s कॉपी हुआ</string>
+    <string name="colour_shading">रोशनी और छाया</string>
+    <string name="colour_shading_hint">छायाएँ ठंडे और रोशनी गर्म रंगों की ओर झुकती हैं ताकि छायांकन जीवंत रहे। बाएँ = छाया, दाएँ = रोशनी।</string>
+    <string name="colour_theory">रंग सिद्धांत</string>
+    <string name="harm_complement">पूरक</string>
+    <string name="harm_analogous">समीपवर्ती</string>
+    <string name="harm_triad">त्रिक</string>
+    <string name="harm_split">विभाजित पूरक</string>
+    <string name="harm_tetrad">चतुष्क</string>
+    <string name="harm_mono">टोन</string>
+    <string name="harm_complement_hint">चक्र पर सामने: तीखा अंतर, मुख्य बिंदु के लिए अच्छा।</string>
+    <string name="harm_analogous_hint">पड़ोसी: शांत और सामंजस्यपूर्ण।</string>
+    <string name="harm_triad_hint">तीन समान दूरी के रंग: जीवंत पर संतुलित।</string>
+    <string name="harm_split_hint">आधार और उसके विपरीत के दोनों ओर के रंग: कम तनाव के साथ अंतर।</string>
+    <string name="harm_tetrad_hint">दो पूरक जोड़े: समृद्ध; एक को मुख्य रंग रखें।</string>
+    <string name="harm_mono_hint">एक रंग के गहरे और हल्के टोन: सुरक्षित और एकसार।</string>
 </resources>

@@ -221,4 +221,24 @@
     <string name="show_toolbar">Show top bar</string>
     <string name="hide_panel">Hide side panel</string>
     <string name="show_panel">Show side panel</string>
+    <string name="share_image">Share image</string>
+    <string name="colour_recent">Recent colours</string>
+    <string name="colour_previous">Use previous colour</string>
+    <string name="colour_copy">Copy</string>
+    <string name="colour_copied_fmt">%1$s copied</string>
+    <string name="colour_shading">Light and shadow</string>
+    <string name="colour_shading_hint">Shadows lean cool and lights lean warm, so shaded areas stay lively. Left = shadow, right = light.</string>
+    <string name="colour_theory">Colour theory</string>
+    <string name="harm_complement">Complementary</string>
+    <string name="harm_analogous">Analogous</string>
+    <string name="harm_triad">Triadic</string>
+    <string name="harm_split">Split</string>
+    <string name="harm_tetrad">Tetradic</string>
+    <string name="harm_mono">Tones</string>
+    <string name="harm_complement_hint">Opposite on the wheel: strong contrast, good for a focal point.</string>
+    <string name="harm_analogous_hint">Neighbours: calm and harmonious.</string>
+    <string name="harm_triad_hint">Three evenly spaced hues: lively but balanced.</string>
+    <string name="harm_split_hint">The base plus the two next to its opposite: contrast with less tension.</string>
+    <string name="harm_tetrad_hint">Two complementary pairs: rich, use one as the main colour.</string>
+    <string name="harm_mono_hint">One hue in darker and lighter tones: safe and cohesive.</string>
 </resources>

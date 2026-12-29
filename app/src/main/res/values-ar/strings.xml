@@ -219,4 +219,24 @@
     <string name="show_toolbar">إظهار الشريط العلوي</string>
     <string name="hide_panel">إخفاء اللوحة الجانبية</string>
     <string name="show_panel">إظهار اللوحة الجانبية</string>
+    <string name="share_image">مشاركة الصورة</string>
+    <string name="colour_recent">الألوان الأخيرة</string>
+    <string name="colour_previous">استخدام اللون السابق</string>
+    <string name="colour_copy">نسخ</string>
+    <string name="colour_copied_fmt">تم نسخ %1$s</string>
+    <string name="colour_shading">الضوء والظل</string>
+    <string name="colour_shading_hint">تميل الظلال إلى البارد والأضواء إلى الدافئ لتبقى المناطق المظلّلة حيّة. اليسار = ظل، اليمين = ضوء.</string>
+    <string name="colour_theory">نظرية الألوان</string>
+    <string name="harm_complement">متتامّ</string>
+    <string name="harm_analogous">متجاور</string>
+    <string name="harm_triad">ثلاثي</string>
+    <string name="harm_split">متتامّ مقسّم</string>
+    <string name="harm_tetrad">رباعي</string>
+    <string name="harm_mono">درجات</string>
+    <string name="harm_complement_hint">المقابل على الدائرة: تباين قوي، مناسب لنقطة التركيز.</string>
+    <string name="harm_analogous_hint">المجاورة: هادئة ومتناغمة.</string>
+    <string name="harm_triad_hint">ثلاثة ألوان متساوية البعد: نابضة ومتوازنة.</string>
+    <string name="harm_split_hint">الأساس مع اللونين المجاورين لمقابله: تباين بتوتر أقل.</string>
+    <string name="harm_tetrad_hint">زوجان متتامّان: غنيّ، اجعل أحدهما اللون الرئيسي.</string>
+    <string name="harm_mono_hint">لون واحد بدرجات أغمق وأفتح: آمن ومتماسك.</string>
 </resources>

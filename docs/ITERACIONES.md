@@ -22,8 +22,18 @@ Aerógrafo y acuarela, editor de curva de presión, modos de fusión, bloqueo al
 - Niños: una plantilla para colorear se abre y se colorea sin salir de la zona del dibujo; el maniquí aparece con poses preestablecidas, sin menús técnicos.
 - Rendimiento: 60 fps sostenidos al dibujar en la Lenovo objetivo; las herramientas 3D se ocultan con un aviso si la GPU no las soporta.
 
+## M3: manga, atuendos y objetos (propuesta, después de M2 y antes de v1.0)
+Revisión hecha en diciembre de 2026 al ampliar el alcance: la app sirve para diseñar atuendos, diseñar objetos, dibujar manga y hacer diseño libre. No hace falta un motor 3D ni OpenGL: el motor 2D por teselas basta. Lo que falta son cinco piezas, en este orden de valor:
+1. **Selección y transformación**: rectángulo, lazo y varita; mover, escalar, rotar, voltear, copiar, cortar a capa nueva. Lo necesitan los tres usos.
+2. **Máscaras de recorte y relleno con degradado o patrón**: la capa de tela se recorta al contorno de la prenda; tramas y degradados como relleno.
+3. **Manga**: herramienta de viñetas con medianil, tramas (punteado y líneas) por tono, líneas de velocidad y de enfoque, pincel G-pen con afinado, formatos de página B5/A4 a 600 ppp.
+4. **Texto y globos**: motor de texto, globos de diálogo y de pensamiento con cola, y onomatopeyas.
+5. **Trazados editables (pluma Bézier)** y guías de elipse, círculo y cuadrícula isométrica, para objetos y líneas limpias; primitivas 3D de referencia (cubo, cilindro, esfera) reutilizando `model3d`.
+- Adultos: un atuendo plano con dos telas recortadas por prenda; una página de manga con tres viñetas, tonos y un globo con texto; un objeto en perspectiva con elipses guiadas.
+- Niños: viñetas y globos con plantillas, sin menús técnicos.
+
 ## v1.0: lanzamiento
 Documentación completa, metadatos para F-Droid, APK firmado con clave propia, política de privacidad (la única conexión es el inicio de sesión opcional con Google; el modo Creative no la usa), revisión de accesibilidad y de normas aplicables a apps infantiles.
 - Adultos: flujo completo de dibujar, exportar y volver a abrir sin pérdida de datos; los proyectos de versiones anteriores se abren.
 - Niños: sin red, sin anuncios, sin enlaces externos accesibles; compuerta para adultos en ajustes y salida.
-- Quedan fuera de alcance: manga (paneles, tramas, globos), animación y nube.
+- Quedan fuera de alcance: animación y nube. (Manga, atuendos y objetos pasan a M3, antes de v1.0.)

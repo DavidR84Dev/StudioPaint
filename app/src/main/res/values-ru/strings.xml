@@ -219,4 +219,24 @@
     <string name="show_toolbar">Показать верхнюю панель</string>
     <string name="hide_panel">Скрыть боковую панель</string>
     <string name="show_panel">Показать боковую панель</string>
+    <string name="share_image">Поделиться изображением</string>
+    <string name="colour_recent">Недавние цвета</string>
+    <string name="colour_previous">Использовать предыдущий цвет</string>
+    <string name="colour_copy">Копировать</string>
+    <string name="colour_copied_fmt">%1$s скопирован</string>
+    <string name="colour_shading">Свет и тень</string>
+    <string name="colour_shading_hint">Тени смещаются в холодную сторону, свет — в тёплую, чтобы затенённое оставалось живым. Слева — тень, справа — свет.</string>
+    <string name="colour_theory">Теория цвета</string>
+    <string name="harm_complement">Комплементарная</string>
+    <string name="harm_analogous">Аналогичная</string>
+    <string name="harm_triad">Триада</string>
+    <string name="harm_split">Раздельно-комплементарная</string>
+    <string name="harm_tetrad">Тетрада</string>
+    <string name="harm_mono">Тона</string>
+    <string name="harm_complement_hint">Напротив на круге: сильный контраст, хорошо для акцента.</string>
+    <string name="harm_analogous_hint">Соседние: спокойно и гармонично.</string>
+    <string name="harm_triad_hint">Три равноудалённых оттенка: ярко, но уравновешенно.</string>
+    <string name="harm_split_hint">Основной и два соседа его противоположного: контраст без напряжения.</string>
+    <string name="harm_tetrad_hint">Две комплементарные пары: богато, выберите один главный цвет.</string>
+    <string name="harm_mono_hint">Один оттенок в тёмных и светлых тонах: надёжно и цельно.</string>
 </resources>

@@ -134,3 +134,37 @@ class ShapesTest {
         assertTrue(app.studiopaint.StylePresets.all.all { it.size in 2f..80f && it.opacity in 0.1f..1f })
     }
 }
+
+class ColourTheoryTest {
+    private fun near(a: Float, b: Float) = org.junit.Assert.assertEquals(a, b, 0.6f)
+    @Test fun rgbRoundTrip() {
+        for (c in listOf(0xFFD32F2F.toInt(), 0xFF1976D2.toInt(), 0xFF388E3C.toInt(), 0xFF000000.toInt(), 0xFFFFFFFF.toInt(), 0xFF795548.toInt())) {
+            assertEquals(c, app.studiopaint.ColourTheory.toArgb(app.studiopaint.ColourTheory.fromArgb(c)))
+        }
+    }
+    @Test fun primariesHaveTheRightHue() {
+        near(0f, app.studiopaint.ColourTheory.fromArgb(0xFFFF0000.toInt()).h); near(120f, app.studiopaint.ColourTheory.fromArgb(0xFF00FF00.toInt()).h); near(240f, app.studiopaint.ColourTheory.fromArgb(0xFF0000FF.toInt()).h)
+    }
+    @Test fun harmoniesAreSpacedCorrectly() {
+        val b = app.studiopaint.Hsv(30f, 0.8f, 0.9f)
+        val H = app.studiopaint.ColourTheory.Harmony.values()
+        near(210f, app.studiopaint.ColourTheory.harmony(b, H[0])[1].h)
+        val tri = app.studiopaint.ColourTheory.harmony(b, app.studiopaint.ColourTheory.Harmony.TRIAD); assertEquals(3, tri.size); near(270f, tri[2].h)
+        assertEquals(4, app.studiopaint.ColourTheory.harmony(b, app.studiopaint.ColourTheory.Harmony.TETRAD).size)
+        val an = app.studiopaint.ColourTheory.harmony(b, app.studiopaint.ColourTheory.Harmony.ANALOGOUS); near(0f, an[0].h)
+    }
+    @Test fun shadingGoesDarkToLightAndShadowsAreCoolerThanLights() {
+        val b = app.studiopaint.Hsv(20f, 0.6f, 0.7f)
+        val s = app.studiopaint.ColourTheory.shading(b, 3); assertEquals(7, s.size)
+        assertTrue((0 until 6).all { s[it].v <= s[it + 1].v + 1e-4f })
+        assertEquals(b.h, s[3].h, 0f)
+        // from orange, shadows turn toward blue (hue goes down past 0 into the 300s) and lights toward yellow (hue goes up)
+        assertTrue(app.studiopaint.ColourTheory.turn(b.h, s[0].h) < 0f); assertTrue(app.studiopaint.ColourTheory.turn(b.h, s[6].h) > 0f)
+        assertTrue(s.all { it.s in 0f..1f && it.v in 0f..1f && it.h in 0f..360f })
+    }
+    @Test fun recentListKeepsOrderAndDropsRepeats() {
+        var l = emptyList<Int>()
+        for (c in listOf(1, 2, 3, 2, 4)) l = app.studiopaint.ColourTheory.pushRecent(l, c, 3)
+        assertEquals(listOf(4, 2, 3), l)
+    }
+}

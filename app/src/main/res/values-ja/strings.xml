@@ -219,4 +219,24 @@
     <string name="show_toolbar">上部バーを表示</string>
     <string name="hide_panel">サイドパネルを隠す</string>
     <string name="show_panel">サイドパネルを表示</string>
+    <string name="share_image">画像を共有</string>
+    <string name="colour_recent">最近使った色</string>
+    <string name="colour_previous">直前の色を使う</string>
+    <string name="colour_copy">コピー</string>
+    <string name="colour_copied_fmt">%1$s をコピーしました</string>
+    <string name="colour_shading">光と影</string>
+    <string name="colour_shading_hint">影は寒色寄り、光は暖色寄りにして、陰影が沈まないようにします。左 = 影、右 = 光。</string>
+    <string name="colour_theory">色彩理論</string>
+    <string name="harm_complement">補色</string>
+    <string name="harm_analogous">類似色</string>
+    <string name="harm_triad">トライアド</string>
+    <string name="harm_split">スプリット補色</string>
+    <string name="harm_tetrad">テトラド</string>
+    <string name="harm_mono">同系色</string>
+    <string name="harm_complement_hint">色相環で正反対：強いコントラスト。注目点向き。</string>
+    <string name="harm_analogous_hint">隣り合う色：穏やかで調和。</string>
+    <string name="harm_triad_hint">等間隔の3色：活発でバランス良好。</string>
+    <string name="harm_split_hint">基準色と補色の両隣：コントラストはあるが緊張は控えめ。</string>
+    <string name="harm_tetrad_hint">補色2組：豊かな配色。1色を主役に。</string>
+    <string name="harm_mono_hint">同じ色相の濃淡：安全でまとまりやすい。</string>
 </resources>

@@ -116,6 +116,8 @@ fun GalleryScreen(
         ExportDialog({ jpg ->
             val l = store.load(p.id)
             if (l == null) loadError = true else saveToPictures(ctx, l.state.flatten(), jpg)
+        }, {
+            guard { val l = store.load(p.id); if (l == null) loadError = true else shareDrawing(ctx, l.state.flatten()) }
         }) { toExport = null }
     }
     toRename?.let { p ->

@@ -219,4 +219,24 @@
     <string name="show_toolbar">Mostrar barra superior</string>
     <string name="hide_panel">Ocultar panel lateral</string>
     <string name="show_panel">Mostrar panel lateral</string>
+    <string name="share_image">Compartir imagen</string>
+    <string name="colour_recent">Colores recientes</string>
+    <string name="colour_previous">Usar color anterior</string>
+    <string name="colour_copy">Copiar</string>
+    <string name="colour_copied_fmt">%1$s copiado</string>
+    <string name="colour_shading">Luces y sombras</string>
+    <string name="colour_shading_hint">Las sombras tienden a fríos y las luces a cálidos, para que lo sombreado no quede apagado. Izquierda = sombra, derecha = luz.</string>
+    <string name="colour_theory">Teoría del color</string>
+    <string name="harm_complement">Complementario</string>
+    <string name="harm_analogous">Análogo</string>
+    <string name="harm_triad">Triádico</string>
+    <string name="harm_split">Complementario dividido</string>
+    <string name="harm_tetrad">Tetrádico</string>
+    <string name="harm_mono">Tonos</string>
+    <string name="harm_complement_hint">Opuesto en el círculo: mucho contraste, ideal para el punto focal.</string>
+    <string name="harm_analogous_hint">Vecinos: calma y armonía.</string>
+    <string name="harm_triad_hint">Tres tonos equidistantes: vivo pero equilibrado.</string>
+    <string name="harm_split_hint">El base más los dos junto a su opuesto: contraste con menos tensión.</string>
+    <string name="harm_tetrad_hint">Dos pares complementarios: rico; usa uno como color principal.</string>
+    <string name="harm_mono_hint">Un tono en versiones más oscuras y claras: seguro y cohesivo.</string>
 </resources>
