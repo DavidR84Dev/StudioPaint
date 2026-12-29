@@ -14,7 +14,7 @@ Revisión hecha sobre el código de la v0.25.0 (diciembre de 2026). Distingue lo
 | Funciones técnicas ocultas (maniquí avanzado, texto, manga, pluma, guías) | Cumple | Las secciones se declaran con `if (!kids)` |
 | Compuerta no trivial | Parcial | Es una suma de dos dígitos entre 6 y 9; un niño lector puede resolverla. Mejora posible: operación mayor o mantener pulsado |
 | Sin red | Parcial | El permiso `INTERNET` existe en toda la app (lo pide el inicio de sesión de Google). El modo Creative no abre conexiones, pero el permiso sigue declarado |
-| Dependencia de Google Play Services | A decidir | Para un listado "Familias" conviene una variante sin inicio de sesión (ver [`FDROID.md`](FDROID.md)) |
+| Dependencia de Google Play Services | Resuelto en 0.26.0 | La variante `foss` no incluye Google ni el permiso `INTERNET` (ver [`FDROID.md`](FDROID.md)) |
 
 Si se publica en Google Play con público infantil: declarar el público objetivo, política de privacidad pública, no usar SDK no certificados, y que la parte con cuenta (adultos) esté claramente separada. La decisión sobre cuentas está en [`BACKEND-PLAN.md`](BACKEND-PLAN.md): los niños no tienen cuenta.
 
@@ -42,7 +42,7 @@ Si se publica en Google Play con público infantil: declarar el público objetiv
 6. Teclado externo: tabulación entre botones del panel.
 
 ## C. Acciones recomendadas antes de v1.0
-1. Decidir la variante `foss` sin Google (afecta a F-Droid y a Familias).
+1. ~~Decidir la variante `foss` sin Google~~ Hecho (0.26.0).
 2. Endurecer la compuerta para adultos.
 3. Ejecutar la lista B en la tablet y corregir lo que falle.
-4. Quitar el permiso `INTERNET` de la variante `foss`.
+4. ~~Quitar el permiso `INTERNET` de la variante `foss`~~ Hecho (0.26.0).

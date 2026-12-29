@@ -53,8 +53,8 @@ fun WelcomeScreen(account: AccountController, onLanguage: (String?) -> Unit) {
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(stringResource(R.string.welcome_title), color = c.text, style = MaterialTheme.typography.headlineMedium)
-            Text(stringResource(R.string.welcome_text), color = c.textMuted, style = MaterialTheme.typography.bodyLarge)
-            Button(onClick = { account.signInGoogle() }, enabled = account.status != AccountController.Status.Working,
+            Text(stringResource(if (account.googleAvailable) R.string.welcome_text else R.string.welcome_text_local), color = c.textMuted, style = MaterialTheme.typography.bodyLarge)
+            if (account.googleAvailable) Button(onClick = { account.signInGoogle() }, enabled = account.status != AccountController.Status.Working,
                 modifier = Modifier.fillMaxWidth().heightIn(min = d.minTarget)) { Text(stringResource(R.string.sign_in_google)) }
             OutlinedButton(onClick = { account.useLocal() }, modifier = Modifier.fillMaxWidth().heightIn(min = d.minTarget)) {
                 Text(stringResource(R.string.use_local))
@@ -110,7 +110,7 @@ fun SettingsDialog(account: AccountController, onLanguage: (String?) -> Unit, on
                     if (u.displayName.isNotBlank() && u.email.isNotBlank()) Text(u.email, color = c.textMuted)
                 } else {
                     Text(stringResource(R.string.account_local), color = c.textMuted)
-                    Button(onClick = { account.signInGoogle() }, enabled = account.status != AccountController.Status.Working,
+                    if (account.googleAvailable) Button(onClick = { account.signInGoogle() }, enabled = account.status != AccountController.Status.Working,
                         modifier = Modifier.fillMaxWidth().heightIn(min = d.minTarget)) { Text(stringResource(R.string.sign_in_google)) }
                 }
                 accountStatusText(account.status)?.let { Text(it, color = c.text) }

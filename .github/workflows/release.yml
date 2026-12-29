@@ -37,8 +37,8 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          if [ "${{ steps.key.outputs.signed }}" = "true" ]; then TASK=assembleRelease; else TASK=assembleDebug; fi
-          gradle :app:testDebugUnitTest :app:$TASK 2>&1 | tee build.log
+          if [ "${{ steps.key.outputs.signed }}" = "true" ]; then TASK="assemblePlayRelease :app:assembleFossRelease"; else TASK="assemblePlayDebug :app:assembleFossDebug"; fi
+          gradle :app:testPlayDebugUnitTest :app:$TASK 2>&1 | tee build.log
       - name: Publish errors as annotations
         if: failure()
         shell: bash
@@ -46,10 +46,10 @@ jobs:
           grep -E "^e: |error:|FAILED|AssertionError|Exception|What went wrong" -A2 build.log | head -60 | while IFS= read -r l; do echo "::error::${l:0:900}"; done
       - uses: softprops/action-gh-release@v2
         with:
-          files: ${{ steps.key.outputs.signed == 'true' && 'app/build/outputs/apk/release/*.apk' || 'app/build/outputs/apk/debug/*.apk' }}
+          files: ${{ steps.key.outputs.signed == 'true' && 'app/build/outputs/apk/*/release/*.apk' || 'app/build/outputs/apk/*/debug/*.apk' }}
           prerelease: true
           generate_release_notes: true
           body: |
             ${{ steps.key.outputs.signed == 'true' && 'Release build, signed with the private StudioPaint release key.' || 'Debug build, signed with a temporary debug key (testing only).' }}
-            Install `app-universal-*.apk` on a tablet, or the one matching its CPU (most are arm64-v8a).
+            Install `app-play-universal-*.apk` (sign in with Google) or `app-foss-universal-*.apk` (no Google, no network permission), or the one matching the tablet's CPU (most are arm64-v8a).
             Enable "install unknown apps" for your file manager or browser first.

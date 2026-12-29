@@ -43,7 +43,7 @@ Documentación completa, metadatos para F-Droid, APK firmado con clave propia, p
 ## Estado de la v1.0 (en curso)
 Hecho en documentación: [manual](MANUAL.md), [política de privacidad](PRIVACIDAD.md), [metadatos F-Droid/Play](FDROID.md) (`fastlane/metadata`), [revisión de accesibilidad y niños](ACCESIBILIDAD-Y-NINOS.md) y el [plan de base de datos y cuentas](BACKEND-PLAN.md) (posterior a la v1.0).
 Pendiente antes de etiquetar 1.0.0:
-- Decidir la variante `foss` sin Google Play Services (bloquea F-Droid y facilita "Familias").
+- ~~Variante `foss` sin Google Play Services~~ hecha en la 0.26.0 (`play` y `foss`).
 - Capturas de pantalla para las fichas.
 - Lista de comprobación de accesibilidad en la tablet y endurecer la compuerta para adultos.
 - Salida en AAB para Google Play y publicar la política de privacidad en una URL.

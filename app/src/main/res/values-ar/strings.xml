@@ -362,4 +362,5 @@
     <string name="solid_pitch_fmt">الإمالة: %1$d°</string>
     <string name="solid_persp_fmt">المنظور: %1$d %%</string>
     <string name="solid_hint">يوضع المجسم كبكسلات عائمة في طبقة جديدة: حرّكه وغيّر حجمه وأدره ثم اضغط تطبيق.</string>
+    <string name="welcome_text_local">استخدم StudioPaint على هذا الجهاز اللوحي. لا تغادر رسوماتك الجهاز أبدًا.</string>
 </resources>

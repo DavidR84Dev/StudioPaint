@@ -1,0 +1,1 @@
+Nueva versión "foss" sin código de Google y sin permiso de red, junto a la "play" con inicio de sesión de Google.

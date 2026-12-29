@@ -362,4 +362,5 @@
     <string name="solid_pitch_fmt">Inclinação: %1$d°</string>
     <string name="solid_persp_fmt">Perspectiva: %1$d %%</string>
     <string name="solid_hint">O sólido é colocado como pixels flutuantes em uma nova camada: mova, escale e gire, depois use Aplicar.</string>
+    <string name="welcome_text_local">Use o StudioPaint neste tablet. Seus desenhos nunca saem do dispositivo.</string>
 </resources>

@@ -364,4 +364,5 @@
     <string name="solid_pitch_fmt">Tilt: %1$d°</string>
     <string name="solid_persp_fmt">Perspective: %1$d %%</string>
     <string name="solid_hint">The solid is placed as floating pixels on a new layer: move, scale and rotate it, then Apply.</string>
+    <string name="welcome_text_local">Use StudioPaint on this tablet. Your drawings never leave the device.</string>
 </resources>

@@ -362,4 +362,5 @@
     <string name="solid_pitch_fmt">Inclinaison : %1$d°</string>
     <string name="solid_persp_fmt">Perspective : %1$d %%</string>
     <string name="solid_hint">Le solide est placé en pixels flottants sur un nouveau calque : déplacez, redimensionnez, pivotez, puis Appliquer.</string>
+    <string name="welcome_text_local">Utilisez StudioPaint sur cette tablette. Vos dessins ne quittent jamais l’appareil.</string>
 </resources>

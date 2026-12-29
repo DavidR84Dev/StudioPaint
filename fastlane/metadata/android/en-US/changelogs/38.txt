@@ -1,0 +1,1 @@
+New "foss" build without Google code and without the network permission, next to the "play" build with Google sign-in.

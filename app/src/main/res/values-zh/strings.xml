@@ -362,4 +362,5 @@
     <string name="solid_pitch_fmt">倾斜：%1$d°</string>
     <string name="solid_persp_fmt">透视：%1$d %%</string>
     <string name="solid_hint">立体会作为浮动像素放在新图层上：移动、缩放、旋转后点“应用”。</string>
+    <string name="welcome_text_local">在这台平板上使用 StudioPaint。你的画作不会离开设备。</string>
 </resources>

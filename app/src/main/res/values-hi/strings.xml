@@ -362,4 +362,5 @@
     <string name="solid_pitch_fmt">झुकाव: %1$d°</string>
     <string name="solid_persp_fmt">परिप्रेक्ष्य: %1$d %%</string>
     <string name="solid_hint">ठोस नई परत पर तैरते पिक्सेल के रूप में रखा जाता है: हिलाएँ, आकार बदलें, घुमाएँ, फिर लागू करें।</string>
+    <string name="welcome_text_local">इस टैबलेट पर StudioPaint इस्तेमाल करें। आपके चित्र कभी डिवाइस से बाहर नहीं जाते।</string>
 </resources>

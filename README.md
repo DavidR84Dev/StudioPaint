@@ -27,7 +27,7 @@ Documentación: [manual](docs/MANUAL.md) · [privacidad](docs/PRIVACIDAD.md) · 
 
 ## Instalar (usuario)
 
-1. Abre la página de [Releases](https://github.com/DavidR84Dev/StudioPaint/releases) y descarga `app-universal-release.apk` (o el de tu CPU; la mayoría de tablets son `arm64-v8a`).
+1. Abre la página de [Releases](https://github.com/DavidR84Dev/StudioPaint/releases) y descarga `app-play-universal-release.apk` (con inicio de sesión de Google) o `app-foss-universal-release.apk` (sin Google y sin permiso de red). También hay uno por CPU (la mayoría de tablets son `arm64-v8a`).
 2. Cópialo a la tablet (cable, Drive o correo) y ábrelo desde el gestor de archivos.
 3. Android pedirá permiso para *instalar apps desconocidas* para esa aplicación. Actívalo.
 4. Abre StudioPaint, elige **Studio** o **Creative** y dibuja.
@@ -40,8 +40,9 @@ Requisitos: JDK 17 y Android SDK (plataforma 34). Con Android Studio basta con a
 
 ```
 gradle wrapper                         # una sola vez, genera ./gradlew
-./gradlew :app:testDebugUnitTest       # pruebas unitarias
-./gradlew :app:assembleDebug           # APK en app/build/outputs/apk/debug/
+./gradlew :app:testPlayDebugUnitTest   # pruebas unitarias
+./gradlew :app:assemblePlayDebug       # con Google: app/build/outputs/apk/play/debug/
+./gradlew :app:assembleFossDebug       # sin Google ni red: app/build/outputs/apk/foss/debug/
 ```
 
 Sin instalar nada: sube tus cambios a GitHub y [`build.yml`](.github/workflows/build.yml) compila y prueba. Para publicar: `git tag v0.9.3 && git push origin v0.9.3` y [`release.yml`](.github/workflows/release.yml) crea el Release. Si el repositorio tiene los secretos `RELEASE_KEYSTORE_BASE64` y `RELEASE_KEYSTORE_PASSWORD`, los APK salen firmados con la clave de release; si no, de depuración.

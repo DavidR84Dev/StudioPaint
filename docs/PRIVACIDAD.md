@@ -18,7 +18,7 @@ Versión 1.0 (borrador para la publicación). Aplica a StudioPaint 0.25 y poster
 No usa la red, no muestra inicio de sesión ni enlaces externos. Ajustes, cambio de modo, compartir y borrar requieren la compuerta para adultos.
 
 ### Permisos
-- *Internet*: solo para el inicio de sesión con Google. El modo Creative no lo utiliza.
+- *Internet*: solo en la variante `play`, para el inicio de sesión con Google. La variante `foss` no tiene permiso de red. El modo Creative no usa la red.
 
 ### Tus derechos y cómo borrar tus datos
 Como todo es local, desinstalar la app borra dibujos y sesión. En Ajustes puedes cerrar la sesión. Los archivos exportados a `Pictures/StudioPaint` los gestionas tú.

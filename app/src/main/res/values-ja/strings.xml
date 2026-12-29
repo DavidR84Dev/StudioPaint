@@ -362,4 +362,5 @@
     <string name="solid_pitch_fmt">傾き：%1$d°</string>
     <string name="solid_persp_fmt">遠近：%1$d %%</string>
     <string name="solid_hint">立体は新しいレイヤーに浮動ピクセルとして置かれます。移動・拡大縮小・回転して「適用」してください。</string>
+    <string name="welcome_text_local">このタブレットで StudioPaint を使います。作品が端末の外に出ることはありません。</string>
 </resources>

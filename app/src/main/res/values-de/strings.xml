@@ -362,4 +362,5 @@
     <string name="solid_pitch_fmt">Neigung: %1$d°</string>
     <string name="solid_persp_fmt">Perspektive: %1$d %%</string>
     <string name="solid_hint">Der Körper wird als schwebende Pixel auf einer neuen Ebene platziert: verschieben, skalieren, drehen, dann Anwenden.</string>
+    <string name="welcome_text_local">Nutze StudioPaint auf diesem Tablet. Deine Zeichnungen verlassen das Gerät nie.</string>
 </resources>

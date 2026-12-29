@@ -362,4 +362,5 @@
     <string name="solid_pitch_fmt">Наклон: %1$d°</string>
     <string name="solid_persp_fmt">Перспектива: %1$d %%</string>
     <string name="solid_hint">Тело помещается плавающими пикселями на новый слой: двигайте, масштабируйте, вращайте и нажмите «Применить».</string>
+    <string name="welcome_text_local">Используйте StudioPaint на этом планшете. Ваши рисунки никогда не покидают устройство.</string>
 </resources>
