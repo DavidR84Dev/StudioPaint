@@ -24,7 +24,7 @@ enum class Ic {
     PENCIL, INK, MARKER, AIRBRUSH, WATERCOLOR, ERASER, FILL, PICKER,
     BACK, EXPORT, MODE, UNDO, REDO, FIT, CLEAR, LAYERS, GUIDES, CURVE, CALIB, CUBE, MOUNTAIN,
     ADD, UP, DOWN, LEFT, RIGHT, EYE, GRID, PALETTE, STYLE, SYMMETRY, PERSPECTIVE, RULER, SLIDERS, PERSON, SHAPES,
-    TOPBAR, SIDEBAR, TOOLS,
+    TOPBAR, SIDEBAR, TOOLS, SEL_RECT, SEL_ELLIPSE, SEL_LASSO, COPY, CHECK, CLOSE, FLIP_V, MOVE,
 }
 
 @Composable
@@ -105,6 +105,17 @@ private fun DrawScope.drawIc(ic: Ic, color: Color) {
         Ic.SHAPES -> { g.circle(9f, 9f, 5f); g.rect(11f, 11f, 20f, 20f) }
         Ic.TOPBAR -> { g.rect(3f, 5f, 21f, 19f); g.line(3f, 10f, 21f, 10f) }
         Ic.SIDEBAR -> { g.rect(3f, 5f, 21f, 19f); g.line(15f, 5f, 15f, 19f) }
+        Ic.SEL_RECT -> { g.line(4f, 4f, 9f, 4f); g.line(15f, 4f, 20f, 4f, 20f, 9f); g.line(20f, 15f, 20f, 20f, 15f, 20f); g.line(9f, 20f, 4f, 20f, 4f, 15f); g.line(4f, 9f, 4f, 4f) }
+        Ic.SEL_ELLIPSE -> for (i in 0 until 8) {
+            val a0 = Math.toRadians(i * 45.0 + 6); val a1 = Math.toRadians(i * 45.0 + 30)
+            g.line(12f + 8f * Math.cos(a0).toFloat(), 12f + 8f * Math.sin(a0).toFloat(), 12f + 8f * Math.cos(a1).toFloat(), 12f + 8f * Math.sin(a1).toFloat())
+        }
+        Ic.SEL_LASSO -> { g.curve { s -> moveTo(8 * s, 14 * s); cubicTo(2 * s, 10 * s, 8 * s, 3 * s, 14 * s, 4 * s); cubicTo(21 * s, 5 * s, 21 * s, 13 * s, 13 * s, 14 * s); cubicTo(11 * s, 14 * s, 9 * s, 14 * s, 8 * s, 14 * s) }; g.line(9f, 15f, 7f, 21f) }
+        Ic.COPY -> { g.rect(8f, 8f, 20f, 20f); g.line(8f, 16f, 4f, 16f, 4f, 4f, 16f, 4f, 16f, 8f) }
+        Ic.CHECK -> g.line(5f, 12f, 10f, 17f, 19f, 7f)
+        Ic.CLOSE -> { g.line(6f, 6f, 18f, 18f); g.line(18f, 6f, 6f, 18f) }
+        Ic.FLIP_V -> { g.line(3f, 12f, 21f, 12f); g.poly(7f, 9f, 17f, 9f, 12f, 3f); g.poly(7f, 15f, 17f, 15f, 12f, 21f) }
+        Ic.MOVE -> { g.line(12f, 3f, 12f, 21f); g.line(3f, 12f, 21f, 12f); g.line(9f, 6f, 12f, 3f, 15f, 6f); g.line(9f, 18f, 12f, 21f, 15f, 18f); g.line(6f, 9f, 3f, 12f, 6f, 15f); g.line(18f, 9f, 21f, 12f, 18f, 15f) }
         Ic.TOOLS -> { g.poly(4f, 20f, 5f, 15f, 16f, 4f, 20f, 8f, 9f, 19f); g.line(13f, 7f, 17f, 11f) }
     }
 }

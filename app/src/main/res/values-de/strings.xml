@@ -239,4 +239,21 @@
     <string name="harm_split_hint">Die Basis plus die zwei neben ihrem Gegenüber: Kontrast mit weniger Spannung.</string>
     <string name="harm_tetrad_hint">Zwei Komplementärpaare: reich; eine Farbe als Hauptfarbe wählen.</string>
     <string name="harm_mono_hint">Ein Farbton in dunkleren und helleren Stufen: sicher und stimmig.</string>
+    <string name="sec_select">Auswahl</string>
+    <string name="sel_rect">Rechteck</string>
+    <string name="sel_ellipse">Oval</string>
+    <string name="sel_lasso">Lasso</string>
+    <string name="sel_hint">Auf der Seite ziehen, um einen Bereich auszuwählen. Antippen hebt die Auswahl auf.</string>
+    <string name="sel_hint_float">Ziehen zum Verschieben. Den runden Griff an der Ecke ziehen, um zu skalieren und zu drehen.</string>
+    <string name="sel_move">Verschieben / transformieren</string>
+    <string name="sel_copy">Kopieren und verschieben</string>
+    <string name="sel_to_layer_copy">In neue Ebene kopieren</string>
+    <string name="sel_to_layer_cut">In neue Ebene ausschneiden</string>
+    <string name="sel_fill">Mit Farbe füllen</string>
+    <string name="sel_delete">Löschen</string>
+    <string name="sel_deselect">Auswahl aufheben</string>
+    <string name="sel_flip_h">Horizontal spiegeln</string>
+    <string name="sel_flip_v">Vertikal spiegeln</string>
+    <string name="sel_apply">Anwenden</string>
+    <string name="sel_cancel">Abbrechen</string>
 </resources>

@@ -239,4 +239,21 @@
     <string name="harm_split_hint">आधार और उसके विपरीत के दोनों ओर के रंग: कम तनाव के साथ अंतर।</string>
     <string name="harm_tetrad_hint">दो पूरक जोड़े: समृद्ध; एक को मुख्य रंग रखें।</string>
     <string name="harm_mono_hint">एक रंग के गहरे और हल्के टोन: सुरक्षित और एकसार।</string>
+    <string name="sec_select">चयन</string>
+    <string name="sel_rect">आयत</string>
+    <string name="sel_ellipse">अंडाकार</string>
+    <string name="sel_lasso">लासो</string>
+    <string name="sel_hint">क्षेत्र चुनने के लिए पृष्ठ पर खींचें। एक टैप से चयन हट जाता है।</string>
+    <string name="sel_hint_float">हिलाने के लिए खींचें। आकार बदलने और घुमाने के लिए कोने का गोल हैंडल खींचें।</string>
+    <string name="sel_move">हिलाएँ / रूपांतरित करें</string>
+    <string name="sel_copy">कॉपी करें और हिलाएँ</string>
+    <string name="sel_to_layer_copy">नई परत में कॉपी</string>
+    <string name="sel_to_layer_cut">नई परत में काटें</string>
+    <string name="sel_fill">रंग से भरें</string>
+    <string name="sel_delete">मिटाएँ</string>
+    <string name="sel_deselect">चयन हटाएँ</string>
+    <string name="sel_flip_h">आड़ा पलटें</string>
+    <string name="sel_flip_v">खड़ा पलटें</string>
+    <string name="sel_apply">लागू करें</string>
+    <string name="sel_cancel">रद्द करें</string>
 </resources>

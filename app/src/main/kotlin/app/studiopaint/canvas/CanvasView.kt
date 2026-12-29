@@ -8,6 +8,8 @@ import android.view.MotionEvent
 import android.view.View
 import app.studiopaint.input.*
 
+enum class SelectMode { RECT, ELLIPSE, LASSO }
+
 /**
  * M0 canvas: a Bitmap-backed View. It exists to prove pen input, palm rejection, stabilization,
  * undo and export on a real tablet. M1 swaps drawing to GLFrontBufferedRenderer behind the same
@@ -41,6 +43,17 @@ class CanvasView(context: Context) : View(context) {
     var pickMode = false
     var onPicked: ((Int) -> Unit)? = null
     var showGrid = false
+    /** Selection tool: drag to select; with floating pixels, drag to move or use the corner handle to scale and rotate. */
+    var selectMode: SelectMode? = null
+    private var selId = -1
+    private var selDrag = 0           // 1 = defining, 2 = moving, 3 = scale/rotate handle
+    private var sx0 = 0f; private var sy0 = 0f; private var sx1 = 0f; private var sy1 = 0f
+    private var lastX = 0f; private var lastY = 0f
+    private var h0Dist = 1f; private var h0Ang = 0f; private var h0Scale = 1f; private var h0Rot = 0f
+    private val lasso = android.graphics.Path()
+    private val selPath = android.graphics.Path()
+    private val antsBlack = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { style = android.graphics.Paint.Style.STROKE; color = Color.BLACK }
+    private val antsWhite = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { style = android.graphics.Paint.Style.STROKE; color = Color.WHITE }
     private val shapePaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
         style = android.graphics.Paint.Style.STROKE; strokeCap = android.graphics.Paint.Cap.ROUND; strokeJoin = android.graphics.Paint.Join.ROUND
     }
@@ -144,6 +157,118 @@ class CanvasView(context: Context) : View(context) {
                 invalidate()
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> grab = -1
+        }
+        return true
+    }
+
+    private fun previewSelection(): android.graphics.Path? {
+        if (selId == -1 || selDrag != 1) return null
+        selPath.rewind()
+        when (selectMode) {
+            SelectMode.RECT -> selPath.addRect(minOf(sx0, sx1), minOf(sy0, sy1), maxOf(sx0, sx1), maxOf(sy0, sy1), android.graphics.Path.Direction.CW)
+            SelectMode.ELLIPSE -> selPath.addOval(minOf(sx0, sx1), minOf(sy0, sy1), maxOf(sx0, sx1), maxOf(sy0, sy1), android.graphics.Path.Direction.CW)
+            SelectMode.LASSO -> selPath.addPath(lasso)
+            null -> return null
+        }
+        return selPath
+    }
+
+    private fun drawSelection(c: Canvas, st: DrawingState) {
+        if (selectMode == null) return
+        val sc = scaleOf(matrix).coerceAtLeast(0.01f)
+        fun ants(p: android.graphics.Path) {
+            antsBlack.strokeWidth = 1.6f / sc
+            antsWhite.strokeWidth = 1.6f / sc
+            antsWhite.pathEffect = android.graphics.DashPathEffect(floatArrayOf(7f / sc, 7f / sc), 0f)
+            c.drawPath(p, antsBlack); c.drawPath(p, antsWhite)
+        }
+        previewSelection()?.let { ants(it) }
+        st.selection?.let { sp ->
+            val f = st.floating
+            if (f == null) ants(sp)
+            else {
+                val mm = android.graphics.Matrix(); mm.setTranslate(-f.originX, -f.originY); mm.postConcat(f.matrix())
+                val moved = android.graphics.Path(sp); moved.transform(mm); ants(moved)
+            }
+        }
+        st.floating?.let { f ->
+            val m = f.matrix(); val w = f.bitmap.width.toFloat(); val h = f.bitmap.height.toFloat()
+            val pts = floatArrayOf(0f, 0f, w, 0f, w, h, 0f, h); m.mapPoints(pts)
+            val box = android.graphics.Path()
+            box.moveTo(pts[0], pts[1]); box.lineTo(pts[2], pts[3]); box.lineTo(pts[4], pts[5]); box.lineTo(pts[6], pts[7]); box.close()
+            ants(box)
+            guideFill.color = Color.argb(240, 255, 255, 255); c.drawCircle(pts[2], pts[3], 15f / sc, guideFill)
+            guidePaint.color = Color.argb(255, 0, 120, 255); guidePaint.strokeWidth = 3f / sc; c.drawCircle(pts[2], pts[3], 15f / sc, guidePaint)
+        }
+    }
+
+    private fun handleDoc(f: DrawingState.Floating): FloatArray {
+        val p = floatArrayOf(f.bitmap.width.toFloat(), 0f); f.matrix().mapPoints(p); return p
+    }
+    private fun hitHandle(f: DrawingState.Floating, vx: Float, vy: Float): Boolean {
+        val p = handleDoc(f); matrix.mapPoints(p)
+        return Math.hypot((vx - p[0]).toDouble(), (vy - p[1]).toDouble()) <= 34f * resources.displayMetrics.density
+    }
+    private fun insideFloat(f: DrawingState.Floating, x: Float, y: Float): Boolean {
+        val inv = android.graphics.Matrix(); if (!f.matrix().invert(inv)) return false
+        val p = floatArrayOf(x, y); inv.mapPoints(p)
+        return p[0] >= 0f && p[1] >= 0f && p[0] <= f.bitmap.width && p[1] <= f.bitmap.height
+    }
+
+    private fun finishSelection(st: DrawingState) {
+        val p = previewSelection()
+        if (p == null || Math.abs(sx1 - sx0) < 4f && Math.abs(sy1 - sy0) < 4f && selectMode != SelectMode.LASSO) { st.clearSelection(); return }
+        if (selectMode == SelectMode.LASSO) {
+            lasso.close()
+            val b = android.graphics.RectF(); lasso.computeBounds(b, true)
+            if (b.width() < 4f && b.height() < 4f) { st.clearSelection(); return }
+            st.setSelection(lasso)
+        } else st.setSelection(p)
+    }
+
+    private fun handleSelectTouch(e: MotionEvent, st: DrawingState, phase: Phase, idx: Int): Boolean {
+        when (phase) {
+            Phase.DOWN -> if (selId == -1) {
+                selId = e.getPointerId(idx)
+                tmp[0] = e.getX(idx); tmp[1] = e.getY(idx); val vx = tmp[0]; val vy = tmp[1]; inverse.mapPoints(tmp)
+                val x = tmp[0]; val y = tmp[1]; lastX = x; lastY = y
+                val f = st.floating
+                if (f != null) {
+                    selDrag = if (hitHandle(f, vx, vy)) 3 else if (insideFloat(f, x, y)) 2 else 0
+                    if (selDrag == 3) {
+                        h0Dist = Math.hypot((x - f.cx).toDouble(), (y - f.cy).toDouble()).toFloat().coerceAtLeast(1f)
+                        h0Ang = Math.toDegrees(Math.atan2((y - f.cy).toDouble(), (x - f.cx).toDouble())).toFloat()
+                        h0Scale = f.scale; h0Rot = f.rot
+                    }
+                } else {
+                    selDrag = 1; sx0 = x; sy0 = y; sx1 = x; sy1 = y; lasso.rewind(); lasso.moveTo(x, y)
+                }
+                parent?.requestDisallowInterceptTouchEvent(true); invalidate()
+            }
+            Phase.MOVE -> if (selId != -1) {
+                val i = e.findPointerIndex(selId)
+                if (i >= 0) {
+                    tmp[0] = e.getX(i); tmp[1] = e.getY(i); inverse.mapPoints(tmp)
+                    val x = tmp[0]; val y = tmp[1]; val f = st.floating
+                    when (selDrag) {
+                        1 -> { sx1 = x; sy1 = y; if (selectMode == SelectMode.LASSO) lasso.lineTo(x, y) }
+                        2 -> if (f != null) { f.cx += x - lastX; f.cy += y - lastY }
+                        3 -> if (f != null) {
+                            val d = Math.hypot((x - f.cx).toDouble(), (y - f.cy).toDouble()).toFloat().coerceAtLeast(1f)
+                            val a = Math.toDegrees(Math.atan2((y - f.cy).toDouble(), (x - f.cx).toDouble())).toFloat()
+                            f.scale = (h0Scale * d / h0Dist).coerceIn(0.05f, 20f); f.rot = h0Rot + (a - h0Ang)
+                        }
+                    }
+                    lastX = x; lastY = y; invalidate()
+                }
+            }
+            Phase.UP -> if (e.getPointerId(idx) == selId) {
+                tmp[0] = e.getX(idx); tmp[1] = e.getY(idx); inverse.mapPoints(tmp)
+                if (selDrag == 1) { sx1 = tmp[0]; sy1 = tmp[1]; if (selectMode == SelectMode.LASSO) lasso.lineTo(tmp[0], tmp[1]); finishSelection(st) }
+                selId = -1; selDrag = 0
+                invalidate(); onChanged?.invoke()
+            }
+            else -> {}
         }
         return true
     }
@@ -300,6 +425,7 @@ class CanvasView(context: Context) : View(context) {
         c.drawRect(0f, 0f, st.width.toFloat(), st.height.toFloat(), paper)
         st.composite(c)
         drawShapePreview(c)
+        drawSelection(c, st)
         drawGuides(c, st)
         c.restore()
         if (lastMoveTime != 0L) {   // pen event -> end of our drawing, a software-side latency figure
@@ -354,7 +480,7 @@ class CanvasView(context: Context) : View(context) {
         if (phase == Phase.CANCEL || isCanceledFlag(e)) {
             // Palm or gesture: drop the stroke that was in progress.
             if (activePointerId == -1 || e.getPointerId(idx) == activePointerId || phase == Phase.CANCEL) {
-                st.cancelCurrent(); stabilizer = null; activePointerId = -1; shpId = -1; invalidate(); onChanged?.invoke()
+                st.cancelCurrent(); stabilizer = null; activePointerId = -1; shpId = -1; selId = -1; selDrag = 0; invalidate(); onChanged?.invoke()
             }
             return true
         }
@@ -369,6 +495,8 @@ class CanvasView(context: Context) : View(context) {
             }
             return true
         }
+
+        if (selectMode != null && !fillMode) return handleSelectTouch(e, st, phase, idx)
 
         val sk = shapeKind
         if (sk != null && !eraserMode && !fillMode) {
@@ -463,7 +591,7 @@ class CanvasView(context: Context) : View(context) {
         val fingers = e.pointerCount >= 2 && e.getToolType(0) == MotionEvent.TOOL_TYPE_FINGER &&
             e.getToolType(1) == MotionEvent.TOOL_TYPE_FINGER
         if (!navigating && fingers && palm.fingerMayNavigate(e.eventTime)) {
-            st.cancelCurrent(); stabilizer = null; activePointerId = -1; shpId = -1
+            st.cancelCurrent(); stabilizer = null; activePointerId = -1; shpId = -1; selId = -1; selDrag = 0
             navigating = true; navValid = false; invalidate(); onChanged?.invoke()
         }
         if (!navigating) return false

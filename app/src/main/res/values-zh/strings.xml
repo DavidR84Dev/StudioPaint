@@ -239,4 +239,21 @@
     <string name="harm_split_hint">基准色加其对色两侧的两色：对比但不紧张。</string>
     <string name="harm_tetrad_hint">两组互补色：丰富，建议以一个为主色。</string>
     <string name="harm_mono_hint">同一色相的深浅变化：稳妥统一。</string>
+    <string name="sec_select">选区</string>
+    <string name="sel_rect">矩形</string>
+    <string name="sel_ellipse">椭圆</string>
+    <string name="sel_lasso">套索</string>
+    <string name="sel_hint">在页面上拖动以选择区域。轻点可取消选区。</string>
+    <string name="sel_hint_float">拖动以移动；拖动角上的圆形手柄可缩放和旋转。</string>
+    <string name="sel_move">移动 / 变换</string>
+    <string name="sel_copy">复制并移动</string>
+    <string name="sel_to_layer_copy">复制到新图层</string>
+    <string name="sel_to_layer_cut">剪切到新图层</string>
+    <string name="sel_fill">用颜色填充</string>
+    <string name="sel_delete">删除</string>
+    <string name="sel_deselect">取消选择</string>
+    <string name="sel_flip_h">水平翻转</string>
+    <string name="sel_flip_v">垂直翻转</string>
+    <string name="sel_apply">应用</string>
+    <string name="sel_cancel">取消</string>
 </resources>

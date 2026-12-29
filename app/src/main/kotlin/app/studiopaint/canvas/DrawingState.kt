@@ -8,7 +8,10 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
+import android.graphics.Matrix
+import android.graphics.Path
 import android.graphics.Rect
+import android.graphics.RectF
 import app.studiopaint.input.StrokePoint
 import app.studiopaint.input.Symmetry
 
@@ -133,7 +136,7 @@ class DrawingState(width: Int, height: Int) {
     init { layers += Layer(nextId++, "Layer 1") }
 
     val active: Layer get() = layers[activeIndex]
-    val canUndo get() = done.isNotEmpty()
+    val canUndo get() = done.isNotEmpty() || floating != null
     val canRedo get() = redoStack.isNotEmpty()
 
     private fun dropHistory() { done.clear(); redoStack.clear(); historyBytes = 0L }
@@ -221,13 +224,15 @@ class DrawingState(width: Int, height: Int) {
     }
 
     // ---- layers ----
-    fun select(i: Int) { if (i in layers.indices) activeIndex = i }
+    fun select(i: Int) { if (i in layers.indices) { commitFloat(); activeIndex = i } }
     fun addLayer() {
+        commitFloat()
         val l = Layer(nextId, "Layer " + nextId); nextId++
         layers.add(activeIndex + 1, l); activeIndex++
     }
     fun deleteActive(): Boolean {
         if (layers.size <= 1) return false
+        commitFloat()
         val id = active.id
         layers.removeAt(activeIndex)
         done.removeAll { if (it.layerId == id) { historyBytes -= it.bytes; true } else false }
@@ -238,12 +243,197 @@ class DrawingState(width: Int, height: Int) {
     fun moveActive(up: Boolean) {
         val to = if (up) activeIndex + 1 else activeIndex - 1
         if (to !in layers.indices) return
+        commitFloat()
         val l = layers.removeAt(activeIndex); layers.add(to, l); activeIndex = to
     }
 
     /** The view got bigger (rotation, insets): grow the document so the whole view can be drawn on. Layers are sparse, so nothing is copied and undo is kept. */
     fun ensureSize(w: Int, h: Int) {
         width = maxOf(w, width); height = maxOf(h, height)
+    }
+
+    // ---- selection and floating pixels ----
+    /** Pixels lifted from the active layer, shown on top of it until applied. [matrix] maps bitmap pixels to the page. */
+    class Floating(val bitmap: Bitmap, var cx: Float, var cy: Float, val originX: Float, val originY: Float) {
+        var scale = 1f; var rot = 0f; var flipH = false; var flipV = false
+        fun matrix(): Matrix {
+            val m = Matrix()
+            m.postTranslate(-bitmap.width / 2f, -bitmap.height / 2f)
+            m.postScale(scale * (if (flipH) -1f else 1f), scale * (if (flipV) -1f else 1f))
+            m.postRotate(rot)
+            m.postTranslate(cx, cy)
+            return m
+        }
+    }
+    /** The selection outline in page coordinates, or null. */
+    var selection: Path? = null
+        private set
+    val selectionBounds = RectF()
+    var floating: Floating? = null
+        private set
+    private var floatEdit: Edit? = null
+    private var floatLayerId = -1
+    private val dstIn = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
+    private val dstOut = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT) }
+    private val smooth = Paint(Paint.FILTER_BITMAP_FLAG)
+
+    private fun pushEdit(e: Edit) {
+        if (e.tiles.isEmpty()) return
+        redoStack.forEach { historyBytes -= it.bytes }; redoStack.clear()
+        done += e; historyBytes += e.bytes
+        while (historyBytes > HISTORY_BYTES && done.size > 1) historyBytes -= done.removeAt(0).bytes
+    }
+
+    fun setSelection(p: Path?) {
+        commitFloat()
+        if (p == null) { selection = null; return }
+        val b = RectF(); p.computeBounds(b, true)
+        if (!b.intersect(0f, 0f, width.toFloat(), height.toFloat()) || b.width() < 2f || b.height() < 2f) { selection = null; return }
+        selectionBounds.set(Math.floor(b.left.toDouble()).toFloat(), Math.floor(b.top.toDouble()).toFloat(),
+            Math.ceil(b.right.toDouble()).toFloat(), Math.ceil(b.bottom.toDouble()).toFloat())
+        selection = Path(p)
+    }
+    fun clearSelection() { commitFloat(); selection = null }
+
+    private fun maskOf(p: Path, b: RectF): Bitmap {
+        val m = Bitmap.createBitmap(b.width().toInt().coerceAtLeast(1), b.height().toInt().coerceAtLeast(1), Bitmap.Config.ALPHA_8)
+        val c = Canvas(m); c.translate(-b.left, -b.top)
+        c.drawPath(p, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK; style = Paint.Style.FILL })
+        return m
+    }
+
+    private fun keysIn(b: RectF): List<Long> {
+        val r = TileGrid.range(b.left, b.top, b.right - 0.5f, b.bottom - 0.5f, width, height) ?: return emptyList()
+        val out = ArrayList<Long>()
+        for (ty in r[1]..r[3]) for (tx in r[0]..r[2]) out += TileGrid.key(tx, ty)
+        return out
+    }
+    private fun remember(e: Edit, l: Layer, keys: List<Long>) {
+        for (k in keys) if (!e.tiles.containsKey(k)) { e.tiles[k] = l.tiles[k]?.copy(); l.changed += k }
+    }
+
+    private fun extract(l: Layer, mask: Bitmap, b: RectF): Bitmap {
+        val out = Bitmap.createBitmap(mask.width, mask.height, Bitmap.Config.ARGB_8888)
+        val c = Canvas(out); c.translate(-b.left, -b.top)
+        val n = TileGrid.SIZE.toFloat()
+        for ((k, t) in l.tiles) {
+            val x = (TileGrid.tx(k) * TileGrid.SIZE).toFloat(); val y = (TileGrid.ty(k) * TileGrid.SIZE).toFloat()
+            if (!c.quickReject(x, y, x + n, y + n)) c.drawBitmap(t.bitmap, x, y, null)
+        }
+        c.setMatrix(null)
+        c.drawBitmap(mask, 0f, 0f, dstIn)
+        return out
+    }
+
+    private fun eraseMask(l: Layer, mask: Bitmap, b: RectF, e: Edit) {
+        val keys = keysIn(b)
+        remember(e, l, keys)
+        for (k in keys) {
+            val t = l.tiles[k] ?: continue
+            t.canvas.save(); t.canvas.translate(-(TileGrid.tx(k) * TileGrid.SIZE).toFloat(), -(TileGrid.ty(k) * TileGrid.SIZE).toFloat())
+            t.canvas.drawBitmap(mask, b.left, b.top, dstOut); t.canvas.restore()
+            l.changed += k
+        }
+    }
+
+    private fun pasteBitmap(l: Layer, bmp: Bitmap, m: Matrix, e: Edit) {
+        val r = RectF(0f, 0f, bmp.width.toFloat(), bmp.height.toFloat()); m.mapRect(r)
+        r.inset(-2f, -2f)
+        val keys = keysIn(r)
+        remember(e, l, keys)
+        for (k in keys) {
+            val t = l.tile(k, true) ?: continue
+            t.canvas.save(); t.canvas.translate(-(TileGrid.tx(k) * TileGrid.SIZE).toFloat(), -(TileGrid.ty(k) * TileGrid.SIZE).toFloat())
+            t.canvas.concat(m); t.canvas.drawBitmap(bmp, 0f, 0f, smooth); t.canvas.restore()
+            l.changed += k
+        }
+    }
+
+    /** Removes the selected pixels from the active layer (one undo step). */
+    fun deleteSelection(): Boolean {
+        commitFloat()
+        val p = selection ?: return false; val b = RectF(selectionBounds); val l = active
+        val mask = maskOf(p, b); val e = Edit(l.id)
+        eraseMask(l, mask, b, e); mask.recycle(); pushEdit(e)
+        return true
+    }
+
+    /** Paints the selection with a flat colour on the active layer (one undo step). */
+    fun fillSelection(color: Int): Boolean {
+        commitFloat()
+        val p = selection ?: return false; val b = RectF(selectionBounds); val l = active
+        val mask = maskOf(p, b); val e = Edit(l.id)
+        val keys = keysIn(b); remember(e, l, keys)
+        val paint = Paint().apply { colorFilter = android.graphics.PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN) }
+        for (k in keys) {
+            val t = l.tile(k, true) ?: continue
+            t.canvas.save(); t.canvas.translate(-(TileGrid.tx(k) * TileGrid.SIZE).toFloat(), -(TileGrid.ty(k) * TileGrid.SIZE).toFloat())
+            t.canvas.drawBitmap(mask, b.left, b.top, paint); t.canvas.restore()
+            l.changed += k
+        }
+        mask.recycle(); pushEdit(e)
+        return true
+    }
+
+    /** Puts a copy (or, with [cut], the pixels themselves) of the selection on a new layer above, in the same place. */
+    fun selectionToNewLayer(cut: Boolean): Boolean {
+        commitFloat()
+        val p = selection ?: return false; val b = RectF(selectionBounds); val src = active
+        val mask = maskOf(p, b); val bmp = extract(src, mask, b)
+        if (cut) { val e = Edit(src.id); eraseMask(src, mask, b, e); pushEdit(e) }
+        mask.recycle()
+        addLayer()
+        val e2 = Edit(active.id)
+        val m = Matrix(); m.postTranslate(b.left, b.top)
+        pasteBitmap(active, bmp, m, e2); bmp.recycle(); pushEdit(e2)
+        return true
+    }
+
+    /** Lifts the selected pixels so they can be moved, scaled, rotated and flipped; [cut] = leave a hole, otherwise a copy floats. */
+    fun lift(cut: Boolean): Boolean {
+        commitFloat()
+        val p = selection ?: return false; val b = RectF(selectionBounds); val l = active
+        val mask = maskOf(p, b); val bmp = extract(l, mask, b)
+        val e = Edit(l.id)
+        if (cut) eraseMask(l, mask, b, e)
+        mask.recycle()
+        floating = Floating(bmp, b.centerX(), b.centerY(), b.left, b.top); floatEdit = e; floatLayerId = l.id
+        return true
+    }
+
+    /** Puts the floating pixels down where they are (one undo step covering the hole and the paste). */
+    fun commitFloat() {
+        val f = floating ?: return
+        val e = floatEdit ?: Edit(floatLayerId)
+        val l = layers.firstOrNull { it.id == floatLayerId }
+        floating = null; floatEdit = null
+        if (l != null) {
+            val m = f.matrix()
+            pasteBitmap(l, f.bitmap, m, e)
+            selection?.let { sp ->
+                val mm = Matrix(); mm.setTranslate(-f.originX, -f.originY); mm.postConcat(m)
+                val np = Path(sp); np.transform(mm)
+                setSelectionRaw(np)
+            }
+            pushEdit(e)
+        }
+        f.bitmap.recycle()
+    }
+    private fun setSelectionRaw(p: Path) {
+        val b = RectF(); p.computeBounds(b, true)
+        if (!b.intersect(0f, 0f, width.toFloat(), height.toFloat()) || b.width() < 2f || b.height() < 2f) { selection = null; return }
+        selectionBounds.set(Math.floor(b.left.toDouble()).toFloat(), Math.floor(b.top.toDouble()).toFloat(),
+            Math.ceil(b.right.toDouble()).toFloat(), Math.ceil(b.bottom.toDouble()).toFloat())
+        selection = p
+    }
+
+    /** Drops the floating pixels and restores the hole they left. */
+    fun cancelFloat() {
+        val f = floating ?: return
+        val e = floatEdit
+        floating = null; floatEdit = null
+        if (e != null && e.tiles.isNotEmpty()) swap(e)
+        f.bitmap.recycle()
     }
 
     // ---- drawing ----
@@ -293,9 +483,10 @@ class DrawingState(width: Int, height: Int) {
         washDirty.clear(); strokes.clear(); pending = null; current = null
     }
 
-    fun undo() { if (done.isNotEmpty()) { val e = done.removeAt(done.lastIndex); swap(e); redoStack += e } }
+    fun undo() { if (floating != null) { cancelFloat(); return }; if (done.isNotEmpty()) { val e = done.removeAt(done.lastIndex); swap(e); redoStack += e } }
     fun redo() { if (redoStack.isNotEmpty()) { val e = redoStack.removeAt(redoStack.lastIndex); swap(e); done += e } }
     fun clearAll() {
+        floating?.bitmap?.recycle(); floating = null; floatEdit = null; selection = null
         dropHistory(); current = null; pending = null
         layers.forEach { it.markAllChanged(); it.tiles.values.forEach { t -> t.bitmap.recycle() }; it.tiles.clear() }
     }
@@ -355,6 +546,7 @@ class DrawingState(width: Int, height: Int) {
                 val x = (TileGrid.tx(k) * TileGrid.SIZE).toFloat(); val y = (TileGrid.ty(k) * TileGrid.SIZE).toFloat()
                 if (!c.quickReject(x, y, x + n, y + n)) c.drawBitmap(t.bitmap, x, y, layerPaint)
             }
+            floating?.let { f -> if (l.id == floatLayerId) { c.save(); c.concat(f.matrix()); c.drawBitmap(f.bitmap, 0f, 0f, layerPaint); c.restore() } }
         }
         c.restore()
     }

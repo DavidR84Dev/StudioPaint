@@ -41,6 +41,7 @@ import app.studiopaint.canvas.CanvasView
 import app.studiopaint.canvas.DrawingState
 import app.studiopaint.canvas.LayerBlend
 import app.studiopaint.canvas.ShapeKind
+import app.studiopaint.canvas.SelectMode
 import app.studiopaint.ui.*
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -176,6 +177,8 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
     var eraser by remember { mutableStateOf(false) }
     var fill by remember { mutableStateOf(false) }
     var pick by remember { mutableStateOf(false) }
+    var selMode by remember { mutableStateOf<SelectMode?>(null) }
+    var secSelect by rememberSaveable { mutableStateOf(true) }
     var shape by remember { mutableStateOf<ShapeKind?>(null) }
     var shapeFilled by remember { mutableStateOf(false) }
     var shapeKeep by remember { mutableStateOf(false) }
@@ -222,7 +225,7 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
     val view = remember { CanvasView(ctx).also { v -> v.pendingTemplate = project.template; (project.state ?: if (project.size > 0) DrawingState(project.size, project.size) else null)?.let { v.setDocument(it) } } }
     view.onChanged = { version++ }
     fun worthSaving(): Boolean { val st = view.state ?: return false; return project.state != null || st.canUndo || st.layers.size > 1 }
-    fun snap(dirty: Boolean) = view.state?.takeIf { worthSaving() }
+    fun snap(dirty: Boolean) = view.state?.also { if (!dirty) it.commitFloat() }?.takeIf { worthSaving() }
         ?.let { store.snapshot(project.id, project.name, project.mode, project.createdAt, it, dirty) }
     // autosave 2 s after the last change; saved clean when the app goes to the background
     LaunchedEffect(version) { if (version > 0) { kotlinx.coroutines.delay(2000); snap(true)?.let { store.saveAsync(it) } } }
@@ -241,6 +244,13 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
     view.brushSpacing = spacing
     view.brushKind = brush
     view.eraserMode = eraser
+    view.selectMode = if (kids) null else selMode
+    LaunchedEffect(selMode) {
+        if (selMode == null) {
+            val st = view.state
+            if (st != null && (st.selection != null || st.floating != null)) { st.clearSelection(); view.invalidate(); version++ }
+        }
+    }
     view.pickMode = pick
     view.onPicked = { col -> color = col; pick = false }
     view.fillMode = fill && !pick
@@ -292,18 +302,46 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     val kinds = if (kids) listOf(BrushKind.PENCIL, BrushKind.MARKER, BrushKind.AIRBRUSH) else BrushKind.values().toList()
                     kinds.forEach { k ->
-                        ToolTile(brushLabel(k), idle && brush == k, tileW, { brush = k; eraser = false; fill = false; pick = false; shape = null }) { SpIcon(brushIcon(k)) }
+                        ToolTile(brushLabel(k), idle && brush == k, tileW, { brush = k; eraser = false; fill = false; pick = false; shape = null; selMode = null }) { SpIcon(brushIcon(k)) }
                     }
-                    ToolTile(stringResource(R.string.eraser), eraser && !fill && !pick, tileW, { eraser = true; fill = false; pick = false; shape = null }) { SpIcon(Ic.ERASER) }
-                    ToolTile(stringResource(R.string.brush_fill), fill && !pick, tileW, { fill = true; eraser = false; pick = false; shape = null }) { SpIcon(Ic.FILL) }
+                    ToolTile(stringResource(R.string.eraser), eraser && !fill && !pick, tileW, { eraser = true; fill = false; pick = false; shape = null; selMode = null }) { SpIcon(Ic.ERASER) }
+                    ToolTile(stringResource(R.string.brush_fill), fill && !pick, tileW, { fill = true; eraser = false; pick = false; shape = null; selMode = null }) { SpIcon(Ic.FILL) }
                     ToolTile(stringResource(R.string.tool_pick), pick, tileW, { pick = true }) { SpIcon(Ic.PICKER) }
+                }
+            }
+            if (!kids) PanelSection(stringResource(R.string.sec_select), Ic.SEL_RECT, secSelect, { secSelect = !secSelect }) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    listOf(SelectMode.RECT to Ic.SEL_RECT, SelectMode.ELLIPSE to Ic.SEL_ELLIPSE, SelectMode.LASSO to Ic.SEL_LASSO).forEach { (mo, ic) ->
+                        ToolTile(stringResource(when (mo) { SelectMode.RECT -> R.string.sel_rect; SelectMode.ELLIPSE -> R.string.sel_ellipse; SelectMode.LASSO -> R.string.sel_lasso }),
+                            selMode == mo && !pick, tileW, { selMode = mo; shape = null; eraser = false; fill = false; pick = false }) { SpIcon(ic) }
+                    }
+                }
+                if (selMode != null) key(version) {
+                    val st = view.state
+                    val fl = st?.floating
+                    fun after() { view.invalidate(); version++ }
+                    if (st != null && fl != null) {
+                        Text(stringResource(R.string.sel_hint_float), color = c.textMuted, fontSize = 12.sp)
+                        IconTextButton(Ic.SYMMETRY, stringResource(R.string.sel_flip_h), d.minTarget) { fl.flipH = !fl.flipH; after() }
+                        IconTextButton(Ic.FLIP_V, stringResource(R.string.sel_flip_v), d.minTarget) { fl.flipV = !fl.flipV; after() }
+                        IconTextButton(Ic.CHECK, stringResource(R.string.sel_apply), d.minTarget) { st.commitFloat(); after() }
+                        IconTextButton(Ic.CLOSE, stringResource(R.string.sel_cancel), d.minTarget) { st.cancelFloat(); after() }
+                    } else if (st != null && st.selection != null) {
+                        IconTextButton(Ic.MOVE, stringResource(R.string.sel_move), d.minTarget) { st.lift(true); after() }
+                        IconTextButton(Ic.COPY, stringResource(R.string.sel_copy), d.minTarget) { st.lift(false); after() }
+                        IconTextButton(Ic.LAYERS, stringResource(R.string.sel_to_layer_copy), d.minTarget) { st.selectionToNewLayer(false); after() }
+                        IconTextButton(Ic.LAYERS, stringResource(R.string.sel_to_layer_cut), d.minTarget) { st.selectionToNewLayer(true); after() }
+                        IconTextButton(Ic.FILL, stringResource(R.string.sel_fill), d.minTarget) { st.fillSelection(color); after() }
+                        IconTextButton(Ic.CLEAR, stringResource(R.string.sel_delete), d.minTarget) { st.deleteSelection(); after() }
+                        IconTextButton(Ic.CLOSE, stringResource(R.string.sel_deselect), d.minTarget) { st.clearSelection(); after() }
+                    } else Text(stringResource(R.string.sel_hint), color = c.textMuted, fontSize = 12.sp)
                 }
             }
             PanelSection(stringResource(R.string.sec_shapes), Ic.SHAPES, secShapes, { secShapes = !secShapes }) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     val shown = if (kids) listOf(ShapeKind.LINE, ShapeKind.RECT, ShapeKind.ELLIPSE, ShapeKind.TRIANGLE, ShapeKind.STAR, ShapeKind.HEART) else ShapeKind.values().toList()
                     shown.forEach { k ->
-                        ToolTile(shapeLabel(k), shape == k && !pick && !fill && !eraser, tileW, { shape = k; eraser = false; fill = false; pick = false }) { SpShapeIcon(k) }
+                        ToolTile(shapeLabel(k), shape == k && !pick && !fill && !eraser, tileW, { shape = k; eraser = false; fill = false; pick = false; selMode = null }) { SpShapeIcon(k) }
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -321,7 +359,7 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
                     StylePresets.all.forEach { pr ->
                         ToolTile(presetLabel(pr.id), false, tileW, {
                             brush = pr.brush; size = pr.size; opacity = pr.opacity; spacing = pr.spacing
-                            eraser = false; fill = false; pick = false; shape = null
+                            eraser = false; fill = false; pick = false; shape = null; selMode = null
                         }) { SpIcon(brushIcon(pr.brush)) }
                     }
                 }

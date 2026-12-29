@@ -239,4 +239,21 @@
     <string name="harm_split_hint">A base mais as duas ao lado da oposta: contraste com menos tensão.</string>
     <string name="harm_tetrad_hint">Dois pares complementares: rico; use um como cor principal.</string>
     <string name="harm_mono_hint">Um tom em versões mais escuras e claras: seguro e coeso.</string>
+    <string name="sec_select">Seleção</string>
+    <string name="sel_rect">Retângulo</string>
+    <string name="sel_ellipse">Oval</string>
+    <string name="sel_lasso">Laço</string>
+    <string name="sel_hint">Arraste na página para selecionar uma área. Um toque limpa a seleção.</string>
+    <string name="sel_hint_float">Arraste para mover. Arraste a alça redonda do canto para escalar e girar.</string>
+    <string name="sel_move">Mover / transformar</string>
+    <string name="sel_copy">Copiar e mover</string>
+    <string name="sel_to_layer_copy">Copiar para nova camada</string>
+    <string name="sel_to_layer_cut">Recortar para nova camada</string>
+    <string name="sel_fill">Preencher com cor</string>
+    <string name="sel_delete">Apagar</string>
+    <string name="sel_deselect">Desmarcar</string>
+    <string name="sel_flip_h">Inverter na horizontal</string>
+    <string name="sel_flip_v">Inverter na vertical</string>
+    <string name="sel_apply">Aplicar</string>
+    <string name="sel_cancel">Cancelar</string>
 </resources>

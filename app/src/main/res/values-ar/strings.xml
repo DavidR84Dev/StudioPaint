@@ -239,4 +239,21 @@
     <string name="harm_split_hint">الأساس مع اللونين المجاورين لمقابله: تباين بتوتر أقل.</string>
     <string name="harm_tetrad_hint">زوجان متتامّان: غنيّ، اجعل أحدهما اللون الرئيسي.</string>
     <string name="harm_mono_hint">لون واحد بدرجات أغمق وأفتح: آمن ومتماسك.</string>
+    <string name="sec_select">تحديد</string>
+    <string name="sel_rect">مستطيل</string>
+    <string name="sel_ellipse">بيضوي</string>
+    <string name="sel_lasso">حبل</string>
+    <string name="sel_hint">اسحب على الصفحة لتحديد منطقة. اللمس يلغي التحديد.</string>
+    <string name="sel_hint_float">اسحب للتحريك. اسحب المقبض الدائري في الزاوية للتكبير والتدوير.</string>
+    <string name="sel_move">تحريك / تحويل</string>
+    <string name="sel_copy">نسخ وتحريك</string>
+    <string name="sel_to_layer_copy">نسخ إلى طبقة جديدة</string>
+    <string name="sel_to_layer_cut">قص إلى طبقة جديدة</string>
+    <string name="sel_fill">تعبئة باللون</string>
+    <string name="sel_delete">حذف</string>
+    <string name="sel_deselect">إلغاء التحديد</string>
+    <string name="sel_flip_h">قلب أفقي</string>
+    <string name="sel_flip_v">قلب عمودي</string>
+    <string name="sel_apply">تطبيق</string>
+    <string name="sel_cancel">إلغاء</string>
 </resources>

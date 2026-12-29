@@ -239,4 +239,21 @@
     <string name="harm_split_hint">Основной и два соседа его противоположного: контраст без напряжения.</string>
     <string name="harm_tetrad_hint">Две комплементарные пары: богато, выберите один главный цвет.</string>
     <string name="harm_mono_hint">Один оттенок в тёмных и светлых тонах: надёжно и цельно.</string>
+    <string name="sec_select">Выделение</string>
+    <string name="sel_rect">Прямоугольник</string>
+    <string name="sel_ellipse">Овал</string>
+    <string name="sel_lasso">Лассо</string>
+    <string name="sel_hint">Проведите по странице, чтобы выделить область. Касание снимает выделение.</string>
+    <string name="sel_hint_float">Перетаскивайте для перемещения. Круглый маркер в углу — масштаб и поворот.</string>
+    <string name="sel_move">Переместить / трансформировать</string>
+    <string name="sel_copy">Копировать и переместить</string>
+    <string name="sel_to_layer_copy">Копировать на новый слой</string>
+    <string name="sel_to_layer_cut">Вырезать на новый слой</string>
+    <string name="sel_fill">Залить цветом</string>
+    <string name="sel_delete">Удалить</string>
+    <string name="sel_deselect">Снять выделение</string>
+    <string name="sel_flip_h">Отразить по горизонтали</string>
+    <string name="sel_flip_v">Отразить по вертикали</string>
+    <string name="sel_apply">Применить</string>
+    <string name="sel_cancel">Отмена</string>
 </resources>

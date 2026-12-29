@@ -239,4 +239,21 @@
     <string name="harm_split_hint">La base plus les deux voisines de son opposée : contraste moins tendu.</string>
     <string name="harm_tetrad_hint">Deux paires complémentaires : riche, choisissez-en une comme couleur principale.</string>
     <string name="harm_mono_hint">Une teinte en tons plus sombres et plus clairs : sûr et cohérent.</string>
+    <string name="sec_select">Sélection</string>
+    <string name="sel_rect">Rectangle</string>
+    <string name="sel_ellipse">Ovale</string>
+    <string name="sel_lasso">Lasso</string>
+    <string name="sel_hint">Faites glisser sur la page pour sélectionner une zone. Un toucher annule la sélection.</string>
+    <string name="sel_hint_float">Faites glisser pour déplacer. Tirez la poignée ronde du coin pour redimensionner et pivoter.</string>
+    <string name="sel_move">Déplacer / transformer</string>
+    <string name="sel_copy">Copier et déplacer</string>
+    <string name="sel_to_layer_copy">Copier vers un nouveau calque</string>
+    <string name="sel_to_layer_cut">Couper vers un nouveau calque</string>
+    <string name="sel_fill">Remplir avec la couleur</string>
+    <string name="sel_delete">Supprimer</string>
+    <string name="sel_deselect">Désélectionner</string>
+    <string name="sel_flip_h">Retourner horizontalement</string>
+    <string name="sel_flip_v">Retourner verticalement</string>
+    <string name="sel_apply">Appliquer</string>
+    <string name="sel_cancel">Annuler</string>
 </resources>

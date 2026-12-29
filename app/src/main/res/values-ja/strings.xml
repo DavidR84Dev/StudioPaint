@@ -239,4 +239,21 @@
     <string name="harm_split_hint">基準色と補色の両隣：コントラストはあるが緊張は控えめ。</string>
     <string name="harm_tetrad_hint">補色2組：豊かな配色。1色を主役に。</string>
     <string name="harm_mono_hint">同じ色相の濃淡：安全でまとまりやすい。</string>
+    <string name="sec_select">選択</string>
+    <string name="sel_rect">長方形</string>
+    <string name="sel_ellipse">楕円</string>
+    <string name="sel_lasso">投げ縄</string>
+    <string name="sel_hint">ページ上をドラッグして範囲を選択します。タップで選択解除。</string>
+    <string name="sel_hint_float">ドラッグで移動。角の丸いハンドルをドラッグで拡大縮小と回転。</string>
+    <string name="sel_move">移動 / 変形</string>
+    <string name="sel_copy">コピーして移動</string>
+    <string name="sel_to_layer_copy">新規レイヤーにコピー</string>
+    <string name="sel_to_layer_cut">新規レイヤーに切り取り</string>
+    <string name="sel_fill">色で塗りつぶし</string>
+    <string name="sel_delete">削除</string>
+    <string name="sel_deselect">選択解除</string>
+    <string name="sel_flip_h">左右反転</string>
+    <string name="sel_flip_v">上下反転</string>
+    <string name="sel_apply">適用</string>
+    <string name="sel_cancel">キャンセル</string>
 </resources>
