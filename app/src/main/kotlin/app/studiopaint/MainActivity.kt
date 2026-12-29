@@ -44,6 +44,8 @@ import app.studiopaint.canvas.ShapeKind
 import app.studiopaint.canvas.SelectMode
 import app.studiopaint.canvas.PatternKind
 import app.studiopaint.canvas.Fills
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
 import app.studiopaint.ui.*
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -384,7 +386,7 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
                     androidx.compose.material3.Slider(value = patDensity, onValueChange = { patDensity = it }, valueRange = 0.08f..0.8f)
                 }
                 androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(56.dp).background(Color.White, RoundedCornerShape(8.dp)).clipToBounds()) {
-                    androidx.compose.ui.graphics.drawscope.drawIntoCanvas { it.nativeCanvas.drawRect(0f, 0f, size.width, size.height, patternPaint) }
+                    drawIntoCanvas { it.nativeCanvas.drawRect(0f, 0f, size.width, size.height, patternPaint) }
                 }
                 Text(stringResource(R.string.grad_title), color = c.text, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -404,7 +406,7 @@ fun DrawingScreen(mode: Mode, store: ProjectStore, project: OpenProject, onSwitc
                 }
                 androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(24.dp).clipToBounds()) {
                     val c2 = if (gradTransparent) (color and 0x00FFFFFF) else color2
-                    androidx.compose.ui.graphics.drawscope.drawIntoCanvas { it.nativeCanvas.drawRect(0f, 0f, size.width, size.height, Fills.gradient(false, 0f, 0f, size.width, 0f, color or (0xFF shl 24), c2 or (if (gradTransparent) 0 else (0xFF shl 24)), 1f)) }
+                    drawIntoCanvas { it.nativeCanvas.drawRect(0f, 0f, size.width, size.height, Fills.gradient(false, 0f, 0f, size.width, 0f, color or (0xFF shl 24), c2 or (if (gradTransparent) 0 else (0xFF shl 24)), 1f)) }
                 }
                 Text(stringResource(R.string.grad_hint), color = c.textMuted, fontSize = 12.sp)
             }
